@@ -7,30 +7,45 @@ import type { RootStackParamList } from "../../App";
 import { ScreenBackground } from "../components/anky/ScreenBackground";
 import { RootTabBar, RootTabName } from "../components/navigation/RootTabBar";
 import { SojournMap } from "../components/sojourn/SojournMap";
-import { buildSojournMapDays } from "../components/sojourn/sojournMapAdapter";
 import type { SojournMapAnky } from "../components/sojourn/SojournMap.types";
-import { listAnkySessionSummaries } from "../lib/ankySessionIndex";
-import { listSavedAnkyFiles, type SavedAnkyFile } from "../lib/ankyStorage";
+import { formatAnkyverseMoment, getAnkyverseMoment } from "../lib/ankyverse";
 import {
-  buildSojournDays,
-  getCurrentSojournDay,
-  SOJOURN_LENGTH_DAYS,
-  type AnkySessionSummary,
-} from "../lib/sojourn";
+  getCachedAnkySessionSummaries,
+  listAnkySessionSummaries,
+} from "../lib/ankySessionIndex";
+import {
+  getCachedSavedAnkyFiles,
+  listSavedAnkyFiles,
+  type SavedAnkyFile,
+} from "../lib/ankyStorage";
+import type { AnkySessionSummary } from "../lib/sojourn";
+import { buildTrailDays, ensureTrailState, getTrailDay, type TrailState } from "../lib/trail";
 import { useAnkyPresenceScreen } from "../presence/useAnkyPresenceScreen";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Track">;
 
 export function TrackScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [files, setFiles] = useState<SavedAnkyFile[]>([]);
+  const [files, setFiles] = useState<SavedAnkyFile[]>(() => getCachedSavedAnkyFiles());
   const [now, setNow] = useState(() => new Date());
-  const [sessions, setSessions] = useState<AnkySessionSummary[]>([]);
-  const currentDay = getCurrentSojournDay(now);
-  const sojournDays = useMemo(() => buildSojournDays(sessions, now), [sessions, now]);
+  const [sessions, setSessions] = useState<AnkySessionSummary[]>(() =>
+    getCachedAnkySessionSummaries(),
+  );
+  const [trailState, setTrailState] = useState<TrailState | null>(null);
+  const currentDay = trailState == null ? 1 : getTrailDay(trailState.arrivedAt, now);
+  const ankyverseSubtitle = useMemo(
+    () => formatAnkyverseMoment(getAnkyverseMoment(now)),
+    [now],
+  );
   const mapDays = useMemo(
-    () => buildSojournMapDays({ currentDay, days: sojournDays, files }),
-    [currentDay, files, sojournDays],
+    () =>
+      buildTrailDays({
+        arrivedAt: trailState?.arrivedAt ?? now.toISOString(),
+        files,
+        now,
+        sessions,
+      }),
+    [files, now, sessions, trailState?.arrivedAt],
   );
 
   useAnkyPresenceScreen({
@@ -48,14 +63,26 @@ export function TrackScreen({ navigation }: Props) {
           listAnkySessionSummaries(),
           listSavedAnkyFiles(),
         ]);
+        const loadedAt = new Date();
+        const nextTrailState = await ensureTrailState({
+          now: loadedAt,
+          sessions: nextSessions,
+        });
 
         if (mounted) {
-          setNow(new Date());
+          setNow(loadedAt);
           setSessions(nextSessions);
           setFiles(nextFiles);
+          setTrailState(nextTrailState);
         }
       } catch (error) {
         console.error(error);
+        if (mounted) {
+          const fallbackNow = new Date();
+
+          setNow(fallbackNow);
+          setTrailState({ version: 1, arrivedAt: fallbackNow.toISOString() });
+        }
       }
     }
 
@@ -76,7 +103,7 @@ export function TrackScreen({ navigation }: Props) {
       return;
     }
 
-    navigation.navigate("DayChamber", { day: anky.day });
+    return;
   }
 
   function selectTab(tab: RootTabName) {
@@ -101,8 +128,9 @@ export function TrackScreen({ navigation }: Props) {
           days={mapDays}
           initialSelectedDay={currentDay}
           onPressAnky={openAnky}
-          sojournLength={SOJOURN_LENGTH_DAYS}
-          sojournNumber={9}
+          primarySubtitle={`Day ${currentDay}`}
+          secondarySubtitle={ankyverseSubtitle}
+          title="Your Trail"
         />
         <RootTabBar active="Track" onSelect={selectTab} />
       </View>

@@ -24,11 +24,14 @@ type Props = {
   initialSelectedDay?: number;
   onPressAnky?: (anky: SojournMapAnky) => void;
   onSelectDay?: (day: SojournMapDay) => void;
+  primarySubtitle?: string;
+  secondarySubtitle?: string;
   sojournLength?: number;
   sojournNumber?: number;
+  title?: string;
 };
 
-const background = require("../../../assets/sojourn-map/backgrounds/sojourn-cosmos.png");
+const background = require("../../../assets/map-background.png");
 const SERIF = Platform.select({ android: "serif", default: "Georgia", ios: "Georgia" });
 
 export function SojournMap({
@@ -38,43 +41,45 @@ export function SojournMap({
   initialSelectedDay,
   onPressAnky,
   onSelectDay,
+  primarySubtitle,
+  secondarySubtitle,
   sojournLength = 96,
   sojournNumber = 9,
+  title,
 }: Props) {
   const scrollRef = useRef<ScrollView>(null);
-  const didInitialScrollRef = useRef(false);
   const { height } = useWindowDimensions();
+  const fallbackDay = useMemo(
+    (): SojournMapDay => ({
+      ankyCount: 0,
+      ankys: [],
+      day: Math.max(1, currentDay),
+      fragmentCount: 0,
+      isCurrent: true,
+      isFuture: false,
+    }),
+    [currentDay],
+  );
+  const displayDays = days.length === 0 ? [fallbackDay] : days;
   const [selectedDayNumber, setSelectedDayNumber] = useState(initialSelectedDay ?? currentDay);
-  const orderedDays = useMemo(() => [...days].sort((a, b) => b.day - a.day), [days]);
+  const orderedDays = useMemo(() => [...displayDays].sort((a, b) => b.day - a.day), [displayDays]);
+  const initialScrollYRef = useRef<number | null>(null);
+
+  if (initialScrollYRef.current == null) {
+    const index = orderedDays.findIndex((day) => day.day === selectedDayNumber);
+
+    initialScrollYRef.current =
+      index < 0
+        ? 0
+        : Math.max(0, index * sojournMapTokens.dayNode.rowHeight - height * 0.23);
+  }
   const selectedDay = useMemo(
     () =>
-      days.find((day) => day.day === selectedDayNumber) ??
-      days.find((day) => day.day === currentDay) ??
-      days[0],
-    [currentDay, days, selectedDayNumber],
+      displayDays.find((day) => day.day === selectedDayNumber) ??
+      displayDays.find((day) => day.day === currentDay) ??
+      displayDays[0],
+    [currentDay, displayDays, selectedDayNumber],
   );
-
-  useEffect(() => {
-    if (didInitialScrollRef.current || orderedDays.length === 0) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      const index = orderedDays.findIndex((day) => day.day === selectedDayNumber);
-
-      if (index < 0) {
-        return;
-      }
-
-      scrollRef.current?.scrollTo({
-        animated: false,
-        y: Math.max(0, index * sojournMapTokens.dayNode.rowHeight - height * 0.23),
-      });
-      didInitialScrollRef.current = true;
-    }, 80);
-
-    return () => clearTimeout(timer);
-  }, [height, orderedDays, selectedDayNumber]);
 
   function scrollToDay(dayNumber: number, animated: boolean) {
     const index = orderedDays.findIndex((day) => day.day === dayNumber);
@@ -95,7 +100,7 @@ export function SojournMap({
   }
 
   function travelToToday() {
-    const today = days.find((day) => day.day === currentDay);
+    const today = displayDays.find((day) => day.day === currentDay);
 
     if (today == null) {
       return;
@@ -105,14 +110,24 @@ export function SojournMap({
     setTimeout(() => scrollToDay(currentDay, true), 40);
   }
 
+  useEffect(() => {
+    setSelectedDayNumber(currentDay);
+    const timer = setTimeout(() => scrollToDay(currentDay, false), 40);
+
+    return () => clearTimeout(timer);
+  }, [currentDay]);
+
   return (
     <ImageBackground resizeMode="cover" source={background} style={styles.background}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>Sojourn {romanize(sojournNumber)}</Text>
+          <Text style={styles.title}>{title ?? `Sojourn ${romanize(sojournNumber)}`}</Text>
           <Text style={styles.subtitle}>
-            Day {currentDay} of {sojournLength}
+            {primarySubtitle ?? `Day ${currentDay} of ${sojournLength}`}
           </Text>
+          {secondarySubtitle == null ? null : (
+            <Text style={styles.secondarySubtitle}>{secondarySubtitle}</Text>
+          )}
           <View style={styles.headerOrnament}>
             <View style={styles.headerLine} />
             <View style={styles.headerDiamond} />
@@ -122,6 +137,7 @@ export function SojournMap({
 
         <View style={styles.mapArea}>
           <ScrollView
+            contentOffset={{ x: 0, y: initialScrollYRef.current }}
             ref={scrollRef}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
@@ -286,24 +302,29 @@ function SelectedDayPanel({
     .filter((anky) => anky.kind === "fragment")
     .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
   const hasWriting = completeAnkys.length > 0 || fragments.length > 0;
+  const panelHeight = Math.min(maxHeight, 230 + bottomInset);
+  const summaryLabel = getDaySummaryLabel(completeAnkys.length, fragments.length);
 
   return (
     <View
       style={[
         styles.panel,
         {
+          height: panelHeight,
           maxHeight,
           paddingBottom: sojournMapTokens.spacing.lg + bottomInset,
         },
       ]}
     >
-      <View style={styles.panelTopDiamond} />
+      <View style={styles.panelTopLine} />
       <Text style={styles.panelTitle}>Day {day.day}</Text>
+      <Text style={styles.panelSummary}>{summaryLabel}</Text>
 
       {!hasWriting ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>{getEmptyDayTitle(day, currentDay)}</Text>
           <Text style={styles.emptyCopy}>{getEmptyDayCopy(day, currentDay)}</Text>
+          <Text style={styles.emptyCopy}>write when the day calls.</Text>
         </View>
       ) : (
         <ScrollView
@@ -315,7 +336,7 @@ function SelectedDayPanel({
           {completeAnkys.length > 0 ? (
             <View style={styles.ankySection}>
               <SectionDivider
-                label={`${completeAnkys.length} ${completeAnkys.length === 1 ? "anky" : "ankys"}`}
+                label={`${completeAnkys.length} ${completeAnkys.length === 1 ? "Anky" : "Ankys"}`}
               />
               {completeAnkys.map((anky) => (
                 <AnkyPanelRow anky={anky} key={anky.id} onPress={() => onPressAnky?.(anky)} />
@@ -326,7 +347,7 @@ function SelectedDayPanel({
           {fragments.length > 0 ? (
             <View style={styles.fragmentSection}>
               <SectionDivider
-                label={`${fragments.length} ${fragments.length === 1 ? "fragment" : "fragments"}`}
+                label={`${fragments.length} ${fragments.length === 1 ? "Fragment" : "Fragments"}`}
               />
               {fragments.map((fragment) => (
                 <FragmentPanelRow
@@ -414,7 +435,7 @@ function SectionDivider({ label }: { label: string }) {
 }
 
 function formatFragmentMeta(fragment: SojournMapAnky): string {
-  const duration = fragment.durationLabel.match(/\d+\s+min/)?.[0] ?? "fragment";
+  const duration = fragment.durationLabel.match(/\d+\s+min/)?.[0] ?? "Fragment";
   const words = countWords(fragment.firstLine);
 
   return `${duration} · ${words} ${words === 1 ? "word" : "words"}`;
@@ -434,11 +455,7 @@ function getEmptyDayTitle(day: SojournMapDay, currentDay: number): string {
     return "not open yet";
   }
 
-  if (day.day < currentDay) {
-    return "this day passed unwritten";
-  }
-
-  return "nothing here yet";
+  return "quiet day";
 }
 
 function getEmptyDayCopy(day: SojournMapDay, currentDay: number): string {
@@ -446,11 +463,18 @@ function getEmptyDayCopy(day: SojournMapDay, currentDay: number): string {
     return "this day has not arrived.";
   }
 
-  if (day.day < currentDay) {
-    return "anky simply witnessed the quiet.";
-  }
+  return "nothing here yet";
+}
 
-  return "write when the day calls.";
+function getDaySummaryLabel(ankyCount: number, fragmentCount: number): string {
+  const parts = [
+    ankyCount > 0 ? `${ankyCount} ${ankyCount === 1 ? "Anky" : "Ankys"}` : null,
+    fragmentCount > 0
+      ? `${fragmentCount} ${fragmentCount === 1 ? "Fragment" : "Fragments"}`
+      : null,
+  ].filter(Boolean);
+
+  return parts.length === 0 ? "quiet day" : parts.join(" · ");
 }
 
 function withAlpha(hex: string, alpha: string) {
@@ -720,12 +744,8 @@ const styles = StyleSheet.create({
   },
   panel: {
     backgroundColor: sojournMapTokens.colors.panel,
-    borderColor: sojournMapTokens.colors.panelBorder,
-    borderTopLeftRadius: sojournMapTokens.radius.lg,
-    borderTopRightRadius: sojournMapTokens.radius.lg,
-    borderWidth: 1,
     paddingHorizontal: sojournMapTokens.spacing.lg,
-    paddingTop: sojournMapTokens.spacing.lg,
+    paddingTop: sojournMapTokens.spacing.md,
   },
   panelSubtitle: {
     color: sojournMapTokens.colors.textSecondary,
@@ -736,6 +756,15 @@ const styles = StyleSheet.create({
     textAlign: "center",
     textTransform: "lowercase",
   },
+  panelSummary: {
+    color: sojournMapTokens.colors.goldBright,
+    fontFamily: SERIF,
+    fontSize: sojournMapTokens.typography.subtitle,
+    lineHeight: 22,
+    marginBottom: sojournMapTokens.spacing.xs,
+    marginTop: 2,
+    textAlign: "center",
+  },
   panelTitle: {
     color: sojournMapTokens.colors.textPrimary,
     fontFamily: SERIF,
@@ -743,16 +772,12 @@ const styles = StyleSheet.create({
     lineHeight: 36,
     textAlign: "center",
   },
-  panelTopDiamond: {
-    alignSelf: "center",
-    backgroundColor: sojournMapTokens.colors.backgroundDeep,
-    borderColor: sojournMapTokens.colors.gold,
-    borderWidth: 1,
-    height: 12,
-    marginBottom: -1,
-    marginTop: -23,
-    transform: [{ rotate: "45deg" }],
-    width: 12,
+  panelTopLine: {
+    alignSelf: "stretch",
+    backgroundColor: "rgba(244, 241, 234, 0.72)",
+    height: StyleSheet.hairlineWidth,
+    marginBottom: sojournMapTokens.spacing.sm,
+    marginHorizontal: -sojournMapTokens.spacing.lg,
   },
   pressed: {
     opacity: 0.72,
@@ -776,6 +801,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     lineHeight: 22,
     textTransform: "lowercase",
+  },
+  secondarySubtitle: {
+    color: sojournMapTokens.colors.textMuted,
+    fontFamily: SERIF,
+    fontSize: sojournMapTokens.typography.caption,
+    lineHeight: 17,
+    marginTop: 4,
   },
   scrollContent: {
     alignItems: "center",

@@ -14,6 +14,7 @@ import {
   stageTerminalDraftForReveal,
 } from "../lib/ankyStorage";
 import { getCurrentSojournDay, getNextSessionKindForToday } from "../lib/sojourn";
+import { ensureTrailState } from "../lib/trail";
 import { ankyColors } from "../theme/tokens";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Write">;
@@ -41,6 +42,12 @@ export function WriteRootScreen({ navigation, route }: Props) {
       }
 
       const now = new Date();
+      await ensureTrailState({ now, sessions });
+
+      if (!mounted) {
+        return;
+      }
+
       const nextSessionKind = getNextSessionKindForToday(sessions, now);
       const nextHasDraft = draft != null && !hasTerminalLine(draft);
       const hasValidPendingReveal = pendingReveal != null && parseAnky(pendingReveal).valid;
