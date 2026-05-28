@@ -14,6 +14,7 @@ use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use std::collections::HashMap;
 use std::convert::Infallible;
+use std::time::Duration;
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -125,6 +126,21 @@ pub async fn webhook_post(
                 let aid = author_id.clone();
                 let aun = author_username.clone();
                 tokio::spawn(async move {
+                    // Try forwarding to Hermes bridge first (instant, sub-second)
+                    if forward_anky_mention_to_bridge(
+                        &tid,
+                        &txt,
+                        &aid,
+                        &aun,
+                        in_reply_to_tweet_id.as_deref(),
+                    )
+                    .await
+                    {
+                        // Bridge accepted the mention — Hermes agent will handle it
+                        return;
+                    }
+                    // Bridge unavailable — fall back to inline processing
+
                     if let Err(e) = process_anky_mention(
                         tid,
                         txt,
@@ -178,6 +194,76 @@ pub async fn webhook_post(
 }
 
 // ── Signature verification ───────────────────────────────────────────────────
+
+/// Forward an @ankydotapp mention to the Hermes bridge for agent processing.
+/// Returns true if the bridge accepted it (200 OK), false otherwise.
+/// Bridge is controlled by ANKY_X_USE_BRIDGE env var (default: enabled).
+async fn forward_anky_mention_to_bridge(
+    tweet_id: &str,
+    text: &str,
+    author_id: &str,
+    author_username: &str,
+    in_reply_to_tweet_id: Option<&str>,
+) -> bool {
+    if !anky_x_use_bridge() {
+        tracing::debug!("X mention bridge disabled by ANKY_X_USE_BRIDGE");
+        return false;
+    }
+
+    let client = match reqwest::Client::builder()
+        .timeout(Duration::from_secs(5))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::warn!("X mention bridge client init failed: {}", e);
+            return false;
+        }
+    };
+
+    let payload = serde_json::json!({
+        "tweet_id": tweet_id,
+        "text": text,
+        "author_id": author_id,
+        "author_username": author_username,
+        "in_reply_to_tweet_id": in_reply_to_tweet_id,
+    });
+
+    match client
+        .post("http://localhost:8891/x/mention")
+        .json(&payload)
+        .send()
+        .await
+    {
+        Ok(resp) if resp.status() == axum::http::StatusCode::OK => {
+            tracing::info!("X mention {} forwarded to Hermes bridge", tweet_id);
+            true
+        }
+        Ok(resp) => {
+            tracing::warn!(
+                "X mention bridge returned {} for {}; falling back to inline processing",
+                resp.status(),
+                tweet_id
+            );
+            false
+        }
+        Err(e) => {
+            tracing::warn!(
+                "X mention bridge unavailable for {}; falling back to inline processing: {}",
+                tweet_id,
+                e
+            );
+            false
+        }
+    }
+}
+
+/// Check if bridge forwarding is enabled (default: true).
+fn anky_x_use_bridge() -> bool {
+    std::env::var("ANKY_X_USE_BRIDGE")
+        .map(|v| !["0", "false", "no", "off"].contains(&v.trim().to_ascii_lowercase().as_str()))
+        .unwrap_or(true)
+}
 
 /// Pick a rate-limit reply with Anky's voice — jester, irreverent, points at the practice.
 /// Rotates deterministically through 5 variants based on the tweet_id.
