@@ -52,12 +52,12 @@
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    background-image: url('https://anky.app/data/images/ec4eae86-2dd6-4279-9cec-e9fd9f67f214.png');
+    background-image: url('https://poiesis.anky.app/data/images/ec4eae86-2dd6-4279-9cec-e9fd9f67f214.png');
     transition: opacity 0.6s;
   }
   @media (max-width: 768px) {
     #miniapp .bg {
-      background-image: url('https://anky.app/data/images/0129a4f0-2d32-4c10-80df-fff03e2690fe.png');
+      background-image: url('https://poiesis.anky.app/data/images/0129a4f0-2d32-4c10-80df-fff03e2690fe.png');
     }
   }
   #miniapp .overlay {
@@ -388,25 +388,10 @@
   }
   #miniapp .gallery-link:hover { color: rgba(255,255,255,0.6); }
 
-  /* PFP overlay on anky image */
   #miniapp .anky-image-wrapper {
-    position: relative;
     display: inline-block;
     width: 100%;
   }
-  #miniapp .pfp-overlay {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 2px solid rgba(212, 168, 67, 0.6);
-    box-shadow: 0 2px 12px rgba(0,0,0,0.5);
-    object-fit: cover;
-    display: none;
-  }
-  #miniapp .pfp-overlay.visible { display: block; }
 
   /* Gallery view */
   #miniapp #gallery {
@@ -1323,15 +1308,15 @@
       <li><a href="#generator">The Forge</a></li>
       <li><a href="#lore">Lore</a></li>
       <li><a href="#coin">The Coin</a></li>
-      <li><a href="https://anky.app" target="_blank">Write</a></li>
+      <li><a href="https://poiesis.anky.app" target="_blank">Write</a></li>
     </ul>
   </nav>
 
   <section id="hero">
     <div class="hero-glow"></div>
 
-    <img class="anky-hero-image desktop" src="https://anky.app/data/images/ec4eae86-2dd6-4279-9cec-e9fd9f67f214.png" alt="Anky" />
-    <img class="anky-hero-image mobile" src="https://anky.app/data/images/0129a4f0-2d32-4c10-80df-fff03e2690fe.png" alt="Anky" />
+    <img class="anky-hero-image desktop" src="https://poiesis.anky.app/data/images/ec4eae86-2dd6-4279-9cec-e9fd9f67f214.png" alt="Anky" />
+    <img class="anky-hero-image mobile" src="https://poiesis.anky.app/data/images/0129a4f0-2d32-4c10-80df-fff03e2690fe.png" alt="Anky" />
 
     <div class="hero-eyebrow">The Ancient One Returns</div>
     <h1 class="hero-title">
@@ -1445,7 +1430,7 @@
     <div class="coin-stats reveal">
       <div class="stat">
         <div class="stat-label">Network</div>
-        <div class="stat-value">Solana</div>
+        <div class="stat-value">Base</div>
       </div>
       <div class="stat">
         <div class="stat-label">Supply</div>
@@ -1458,7 +1443,7 @@
     </div>
     <div class="coin-ca reveal" style="margin-top:2rem;">
       <div class="stat-label" style="margin-bottom:0.5rem;">Contract Address</div>
-      <code style="font-size:0.75rem; color:var(--blue); word-break:break-all; opacity:0.8; cursor:pointer;" onclick="navigator.clipboard.writeText('6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump');this.style.color='var(--gold)';setTimeout(()=>this.style.color='var(--blue)',1500);" title="Click to copy">6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump</code>
+      <code style="font-size:0.75rem; color:var(--blue); word-break:break-all; opacity:0.8; cursor:pointer;" onclick="navigator.clipboard.writeText('0x323e74c31915db296B82b032f9665924f31EFba3');this.style.color='var(--gold)';setTimeout(()=>this.style.color='var(--blue)',1500);" title="Click to copy">0x323e74c31915db296B82b032f9665924f31EFba3</code>
     </div>
   </section>
 
@@ -1469,7 +1454,7 @@
     </div>
     <p class="manifesto-attr reveal">— Anky, ancient inscription, recently recovered</p>
     <div style="margin-top: 3rem;" class="reveal">
-      <a href="https://anky.app" target="_blank" class="btn-primary">Open the Gate &rarr; Write</a>
+      <a href="https://poiesis.anky.app" target="_blank" class="btn-primary">Open the Gate &rarr; Write</a>
     </div>
   </section>
 
@@ -1483,7 +1468,7 @@
   <footer>
     <div class="footer-logo">ANKY</div>
     <ul class="footer-links">
-      <li><a href="https://anky.app" target="_blank">anky.app</a></li>
+      <li><a href="https://poiesis.anky.app" target="_blank">anky.app</a></li>
       <li><a href="https://warpcast.com/jpfraneto" target="_blank">Farcaster</a></li>
       <li><a href="#coin">$ANKY</a></li>
     </ul>
@@ -1525,19 +1510,18 @@
         <div class="panel-label">your anky</div>
         <div class="anky-image-wrapper">
           <img class="anky-image" id="ankyImage" alt="your anky" />
-          <img class="pfp-overlay" id="resultPfp" alt="" />
         </div>
       </div>
     </div>
     <p class="gap-line" id="gapLine">
-      this is who the world sees. <a href="https://anky.app/write">write for 8 minutes</a> to meet who you actually are.
+      this is who the world sees. <a href="https://poiesis.anky.app/write">write for 8 minutes</a> to meet who you actually are.
     </p>
     <div class="result-actions">
       <button class="mint-btn" id="mintBtn">mint your mirror — free</button>
       <button class="share-btn" id="shareBtn" disabled>share my anky</button>
       <button class="refresh-btn" id="refreshBtn">regenerate</button>
     </div>
-    <p class="mint-note" id="mintNote">free mint. 3456 total. 1 per fid. the cost is presence.</p>
+    <p class="mint-note" id="mintNote">free mint. 888 total. 1 per fid. the cost is presence.</p>
     <p class="supply-counter" id="supplyCounter" style="opacity:0.4; font-size:0.85rem; margin-top:0.5rem;"></p>
     <div class="mirror-chat" id="mirrorChat">
       <div class="chat-messages" id="chatMessages"></div>
@@ -1575,7 +1559,6 @@
         <div class="panel-label">your anky</div>
         <div class="anky-image-wrapper">
           <img class="anky-image" id="detailAnkyImage" alt="anky" />
-          <img class="pfp-overlay" id="detailPfp" alt="" />
         </div>
       </div>
     </div>
@@ -1781,7 +1764,6 @@ function initMiniApp() {
     const $galleryLoading = document.getElementById('galleryLoading');
     const $galleryDetail = document.getElementById('galleryDetail');
     const $fidInput = document.getElementById('fidInput');
-    const $resultPfp = document.getElementById('resultPfp');
 
     function showState(which) {
       for (const el of [$landing, $loading, $result, $error, $gallery, $galleryDetail]) {
@@ -1911,7 +1893,7 @@ function initMiniApp() {
       // Populate gap line with actual gap sentence
       const $gapLine = document.getElementById('gapLine');
       if (currentGap) {
-        $gapLine.innerHTML = currentGap + ' <a href="https://anky.app/write">write for 8 minutes</a> to find out.';
+        $gapLine.innerHTML = currentGap + ' <a href="https://poiesis.anky.app/write">write for 8 minutes</a> to find out.';
       }
 
       // Image: use b64 if present, else image_url
@@ -1919,13 +1901,6 @@ function initMiniApp() {
         $ankyImage.src = 'data:' + (mirrorData.anky_image_mime || 'image/png') + ';base64,' + mirrorData.anky_image_b64;
       } else if (mirrorData.image_url) {
         $ankyImage.src = mirrorData.image_url;
-      }
-
-      if (mirrorData.avatar_url) {
-        $resultPfp.src = mirrorData.avatar_url;
-        $resultPfp.classList.add('visible');
-      } else {
-        $resultPfp.classList.remove('visible');
       }
 
       if (isDevMode) {
@@ -1998,195 +1973,3 @@ function initMiniApp() {
       try {
         const resp = await fetch('/api/mirror/supply');
         if (resp.ok) {
-          const data = await resp.json();
-          $supplyCounter.textContent = `${data.minted} / 3,456 mirrors claimed`;
-          if (data.remaining <= 0) {
-            $mintBtn.disabled = true;
-            $mintBtn.textContent = 'all 3456 mirrors claimed';
-            $mintBtn.classList.add('minted');
-          }
-        }
-      } catch (e) { console.error('supply fetch:', e); }
-    }
-    updateSupply();
-
-    $mintBtn.addEventListener('click', async () => {
-      if (isMinted || !currentMirrorId) return;
-      $mintBtn.disabled = true;
-      $mintBtn.textContent = 'minting...';
-
-      try {
-        // Try to get Solana address silently from Farcaster context
-        let recipientAddress = null;
-        try {
-          const ctx = await sdk.context;
-          const solAddrs = ctx?.user?.verifiedAddresses?.solana;
-          if (solAddrs && solAddrs.length > 0) {
-            recipientAddress = solAddrs[0];
-          }
-        } catch (e) {
-          console.log('no solana address from context');
-        }
-
-        if (!recipientAddress) {
-          recipientAddress = prompt('where should we send your mirror?\n\npaste the address from your Phantom or Solflare app.');
-          if (!recipientAddress || recipientAddress.trim().length < 32) throw new Error('no address');
-          recipientAddress = recipientAddress.trim();
-        }
-
-        const mintResp = await fetch('/api/mirror/solana-mint', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mirror_id: currentMirrorId, recipient: recipientAddress }),
-        });
-
-        const mintData = await mintResp.json();
-        if (!mintResp.ok) {
-          throw new Error(mintData.error || 'mint failed');
-        }
-
-        isMinted = true;
-        $mintBtn.textContent = 'minted';
-        $mintBtn.classList.add('minted');
-        $mintBtn.disabled = true;
-        $shareBtn.disabled = false;
-
-        const kingdom = mintData.kingdom || 'unknown';
-        const chakra = mintData.kingdom_chakra || '';
-        $mintNote.innerHTML = `your mirror lives in <strong>${kingdom}</strong>${chakra ? ' (' + chakra + ')' : ''}. welcome home.`;
-        $mintNote.style.color = '#3DD6FF';
-        $mintNote.style.opacity = '0.8';
-
-        updateSupply();
-      } catch (e) {
-        console.error('mint error:', e);
-        $mintBtn.disabled = false;
-        $mintBtn.textContent = 'mint your mirror — free';
-        const msg = e.message || 'mint failed';
-        if (msg.includes('already has a mirror')) {
-          $mintNote.textContent = 'you already have a mirror.';
-        } else if (msg.includes('3456')) {
-          $mintNote.textContent = 'all 3456 mirrors have been claimed.';
-        } else {
-          $mintNote.textContent = msg + '. try again.';
-        }
-        $mintNote.style.opacity = '0.5';
-      }
-    });
-
-    $shareBtn.addEventListener('click', async () => {
-      if (!isMinted) return;
-      try {
-        const gapText = currentGap || 'this is who the world sees me as.';
-        const deepLink = currentFid ? `ankycoin.com?fid=${currentFid}` : 'ankycoin.com';
-        await sdk.actions.composeCast({
-          text: `${gapText}\n\n\u2726 anky showed me this. what does it see in you?\n${deepLink}`,
-        });
-      } catch (e) {
-        console.error('share error:', e);
-      }
-    });
-
-    // ── FID input (mirror any user) ──
-    document.getElementById('fidGoBtn').addEventListener('click', () => {
-      const fid = parseInt($fidInput.value, 10);
-      if (fid > 0) runMirror(fid);
-    });
-    $fidInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const fid = parseInt($fidInput.value, 10);
-        if (fid > 0) runMirror(fid);
-      }
-    });
-
-    // ── Gallery ──
-    let galleryLoaded = false;
-
-    document.getElementById('galleryBtn').addEventListener('click', async () => {
-      showState('gallery');
-      if (!galleryLoaded) {
-        $galleryLoading.style.display = 'block';
-        try {
-          const resp = await fetch('/api/mirror/gallery?limit=100');
-          if (resp.ok) {
-            const data = await resp.json();
-            renderGallery(data.mirrors || []);
-            galleryLoaded = true;
-          }
-        } catch (e) {
-          console.error('gallery error:', e);
-        }
-        $galleryLoading.style.display = 'none';
-      }
-    });
-
-    document.getElementById('galleryBackBtn').addEventListener('click', () => {
-      showState('landing');
-    });
-
-    document.getElementById('detailBackBtn').addEventListener('click', () => {
-      showState('gallery');
-    });
-
-    function renderGallery(mirrors) {
-      $galleryGrid.innerHTML = '';
-      if (mirrors.length === 0) {
-        $galleryGrid.innerHTML = '<p style="opacity:0.4;grid-column:1/-1;text-align:center;">no mirrors yet. be the first.</p>';
-        return;
-      }
-      mirrors.forEach((m) => {
-        const card = document.createElement('div');
-        card.className = 'gallery-card';
-        const imgUrl = m.image_url || '';
-        const pfpUrl = m.avatar_url || '';
-        card.innerHTML = `
-          <img class="card-anky" src="${imgUrl}" alt="@${m.username}" loading="lazy" />
-          <div class="card-info">
-            ${pfpUrl ? `<img class="card-pfp" src="${pfpUrl}" alt="" />` : ''}
-            <span class="card-name">@${m.username}</span>
-          </div>
-        `;
-        card.addEventListener('click', () => openDetail(m));
-        $galleryGrid.appendChild(card);
-      });
-    }
-
-    function openDetail(m) {
-      detailMirrorId = m.id;
-      detailChatHistory = [];
-      document.getElementById('detailChatMessages').innerHTML = '';
-
-      document.getElementById('detailMirrorText').textContent = m.public_mirror;
-      document.getElementById('detailAnkyImage').src = m.image_url || '';
-      const pfp = document.getElementById('detailPfp');
-      if (m.avatar_url) {
-        pfp.src = m.avatar_url;
-        pfp.classList.add('visible');
-      } else {
-        pfp.classList.remove('visible');
-      }
-      const meta = document.getElementById('detailMeta');
-      meta.textContent = `@${m.username} \u00b7 fid ${m.fid} \u00b7 ${m.follower_count} followers`;
-      const detailDebug = document.getElementById('detailDebugJson');
-      if (isDevMode && m.flux_descriptors) {
-        detailDebug.textContent = JSON.stringify(m.flux_descriptors, null, 2);
-        detailDebug.classList.add('visible');
-      } else {
-        detailDebug.classList.remove('visible');
-      }
-      showState('detail');
-    }
-
-    // Auto-trigger mirror from ?fid= deep link
-    const urlFid = new URLSearchParams(window.location.search).get('fid');
-    if (urlFid && parseInt(urlFid, 10) > 0) {
-      runMirror(parseInt(urlFid, 10));
-    }
-
-    sdk.actions.ready();
-  });
-}
-</script>
-</body>
-</html>

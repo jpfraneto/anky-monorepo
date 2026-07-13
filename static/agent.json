@@ -150,7 +150,7 @@
     }
   },
   "attributes": [
-    { "trait_type": "token", "value": "$ANKY on Solana" },
-    { "trait_type": "token_mint", "value": "6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump" }
+    { "trait_type": "token", "value": "$ANKY on Base" },
+    { "trait_type": "token_contract", "value": "0x323e74c31915db296B82b032f9665924f31EFba3" }
   ]
 }

@@ -201,7 +201,7 @@ static LOGIN_HTML: &str = include_str!("../../templates/login.html");
 pub async fn load_newlanding_html() -> String {
     tokio::fs::read_to_string("static/newlanding/index.html")
         .await
-        .unwrap_or_else(|_| include_str!("../../static/newlanding/index.html").to_string())
+        .unwrap_or_else(|_| include_str!("../../templates/landing.html").to_string())
 }
 
 pub async fn newlanding_page() -> Html<String> {
@@ -511,6 +511,12 @@ pub async fn help(State(state): State<AppState>) -> Result<Html<String>, AppErro
     Ok(Html(html))
 }
 
+pub async fn support(State(state): State<AppState>) -> Result<Html<String>, AppError> {
+    let ctx = tera::Context::new();
+    let html = state.tera.render("support.html", &ctx)?;
+    Ok(Html(html))
+}
+
 pub async fn mobile(State(state): State<AppState>) -> Result<Html<String>, AppError> {
     let ctx = tera::Context::new();
     let html = state.tera.render("mobile.html", &ctx)?;
@@ -710,10 +716,179 @@ pub async fn login_page() -> Html<String> {
     Html(LOGIN_HTML.to_string())
 }
 
-pub async fn test_page(State(state): State<AppState>) -> Result<Html<String>, AppError> {
-    let ctx = tera::Context::new();
-    let html = state.tera.render("test.html", &ctx)?;
-    Ok(Html(html))
+pub async fn test_page() -> Html<&'static str> {
+    Html(
+        r#"<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ANKY MIRROR TEST</title>
+  <style>
+    :root { color-scheme: dark; --bg:#050505; --ink:#f4f0e8; --muted:#9f978c; --line:rgba(244,240,232,.14); --gold:#d6b65f; --red:#ff7777; --green:#8cffb4; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% -10%,rgba(40,70,170,.24),transparent 30rem),var(--bg); color:var(--ink); font-family:ui-serif,Georgia,Cambria,Times New Roman,serif; }
+    main { width:min(720px,100%); margin:0 auto; padding:calc(env(safe-area-inset-top) + 10px) 12px 44px; }
+    .topbar { position:sticky; top:0; z-index:20; margin:calc((env(safe-area-inset-top) + 10px) * -1) -12px 14px; padding:calc(env(safe-area-inset-top) + 10px) 12px 10px; background:linear-gradient(to bottom,rgba(5,5,5,.97),rgba(5,5,5,.78)); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); }
+    .fidline { display:flex; align-items:center; gap:8px; height:48px; }
+    input { flex:1; min-width:0; height:48px; border:1px solid var(--line); border-radius:16px; background:#090909; color:var(--ink); padding:0 14px; font:800 16px ui-monospace,SFMono-Regular,Menlo,monospace; outline:none; }
+    input:focus { border-color:rgba(214,182,95,.72); }
+    button { appearance:none; border:0; border-radius:16px; min-height:48px; padding:0 16px; background:var(--ink); color:#050505; font:900 12px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+    button:disabled { opacity:.38; cursor:not-allowed; }
+    .status { min-height:18px; margin:8px 3px 0; color:var(--muted); font:12px ui-monospace,SFMono-Regular,Menlo,monospace; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .status.error #statusText { color:var(--red); }
+    .status.success #statusText { color:var(--green); }
+    .version { color:rgba(244,240,232,.42); border:1px solid rgba(244,240,232,.14); border-radius:999px; padding:1px 7px; font:900 10px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.08em; }
+    .image-box { position:relative; width:100%; aspect-ratio:1/1; border:1px solid var(--line); border-radius:26px; background:#000; overflow:hidden; display:grid; place-items:center; box-shadow:0 20px 80px rgba(0,0,0,.52); }
+    .image-box.enabled { cursor:pointer; border-color:rgba(214,182,95,.42); }
+    .image-box.enabled:hover { box-shadow:0 20px 90px rgba(214,182,95,.13); }
+    .image-box img { width:100%; height:100%; object-fit:cover; display:none; }
+    .image-empty { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; color:rgba(244,240,232,.42); font:900 12px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.14em; text-transform:uppercase; }
+    .image-empty:before { content:""; position:absolute; inset:14px; border:1px dashed rgba(244,240,232,.18); border-radius:18px; }
+    .copy-row { margin:10px 0 18px; }
+    #copyPrompt { width:100%; background:#111; color:var(--ink); border:1px solid var(--line); }
+    #copyPrompt.ready { border-color:rgba(214,182,95,.46); }
+    .reflection { border-top:1px solid var(--line); padding-top:16px; }
+    .label { color:rgba(244,240,232,.48); font:800 11px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.14em; text-transform:uppercase; margin-bottom:12px; }
+    .skeleton { display:grid; gap:10px; }
+    .sk { height:14px; border-radius:999px; background:linear-gradient(110deg,rgba(255,255,255,.06) 8%,rgba(255,255,255,.15) 18%,rgba(255,255,255,.06) 33%); background-size:220% 100%; animation:sweep 1.35s ease-in-out infinite; }
+    .sk.short { width:58%; } .sk.med { width:82%; }
+    @keyframes sweep { 0% { background-position:120% 0; } 100% { background-position:-120% 0; } }
+    .mirror { display:none; font-size:17px; line-height:1.55; color:rgba(244,240,232,.9); }
+    .mirror h1 { font:900 24px/1.08 ui-serif,Georgia,serif; letter-spacing:.07em; text-transform:uppercase; margin:0 0 16px; }
+    .mirror h2 { font:900 13px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.12em; text-transform:uppercase; margin:22px 0 8px; color:var(--gold); }
+    .mirror p { margin:0 0 13px; }
+    .gap { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); color:rgba(244,240,232,.62); font-style:italic; }
+    .toast { position:fixed; left:50%; bottom:max(18px,env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(18px); opacity:0; pointer-events:none; background:#111; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:10px 14px; font:800 12px ui-monospace,SFMono-Regular,Menlo,monospace; transition:all .2s; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <form id="form" class="fidline">
+      <input id="fid" placeholder="fid" inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
+      <button id="read" type="submit">read mirror</button>
+    </form>
+    <div id="status" class="status"><span id="statusText">enter a Farcaster fid.</span><span class="version">v0.2.6</span></div>
+  </div>
+
+  <section id="imageBox" class="image-box" aria-label="mirror image upload area">
+    <img id="preview" alt="uploaded mirror image" />
+    <div id="imageEmpty" class="image-empty">image waits here</div>
+    <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+  </section>
+
+  <div class="copy-row">
+    <button id="copyPrompt" type="button" disabled>copy image prompt</button>
+  </div>
+
+  <section class="reflection">
+    <div class="label">your public persona</div>
+    <div id="reflectionSkeleton" class="skeleton">
+      <div class="sk"></div><div class="sk med"></div><div class="sk"></div><div class="sk short"></div>
+    </div>
+    <div id="mirror" class="mirror"></div>
+  </section>
+</main>
+<div id="toast" class="toast">copied</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null;
+let promptCopied = false;
+function esc(v){ return String(v||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function setStatus(text, kind){ $('statusText').textContent=text||''; $('status').className='status'+(kind?' '+kind:''); }
+function toast(text){ $('toast').textContent=text; $('toast').classList.add('show'); setTimeout(()=>$('toast').classList.remove('show'),1400); }
+function paras(text){
+  const raw = String(text||'').trim();
+  let blocks = raw.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+  if(blocks.length < 2 && raw.length > 420){
+    const sentences = raw.match(/[^.!?]+[.!?]+[\]')}]*/g) || [raw];
+    blocks = [];
+    for(let i=0;i<sentences.length;i+=2) blocks.push(sentences.slice(i,i+2).join(' ').trim());
+  }
+  return blocks.map(p=>`<p>${esc(p)}</p>`).join('');
+}
+function render(data){
+  current = data; promptCopied = false;
+  $('copyPrompt').disabled = !data.image_prompt;
+  $('copyPrompt').classList.toggle('ready', !!data.image_prompt);
+  $('imageBox').classList.remove('enabled');
+  $('reflectionSkeleton').style.display = 'none';
+  $('mirror').style.display = 'block';
+  const title = data.display_name || data.username ? `<h1>${esc(data.display_name || '@'+data.username)}</h1>` : '';
+  $('mirror').innerHTML = title + paras(data.public_mirror || data.reflection || '') + (data.gap ? `<div class="gap">${esc(data.gap)}</div>` : '');
+  setStatus(`reflection ready${data.username ? ' for @'+data.username : ''}. copy prompt, generate image, then tap the black box to upload.`, 'success');
+}
+async function load(fid){
+  $('read').disabled = true; $('copyPrompt').disabled = true; current = null; promptCopied = false;
+  $('mirror').style.display = 'none'; $('reflectionSkeleton').style.display = 'grid'; $('imageBox').classList.remove('enabled');
+  setStatus('reading fresh mirror...');
+  try {
+    const r = await fetch(`/api/mirror?fid=${encodeURIComponent(fid)}&skip_image=true&refresh=true&t=${Date.now()}`);
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error || 'mirror failed');
+    render(data);
+  } catch(e) { setStatus(e.message || String(e), 'error'); }
+  finally { $('read').disabled = false; }
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); const fid=$('fid').value.trim(); if(!/^\d+$/.test(fid)){ setStatus('enter a numeric fid','error'); return; } load(fid); });
+$('copyPrompt').addEventListener('click', async () => {
+  if(!current?.image_prompt) return;
+  await navigator.clipboard.writeText(current.image_prompt);
+  promptCopied = true;
+  $('imageBox').classList.add('enabled');
+  toast('prompt copied. tap image box after generating.');
+});
+$('imageBox').addEventListener('click', () => { if(promptCopied && current) $('file').click(); else if(current?.image_prompt) toast('copy the prompt first'); });
+async function prepareUploadImage(file){
+  const originalMb = file.size / (1024 * 1024);
+  if(!file.type.startsWith('image/')) throw new Error('choose an image file');
+  if(originalMb <= 2.5) return { file, originalMb, uploadMb: originalMb, compressed:false };
+  setStatus(`preparing image (${originalMb.toFixed(1)}mb)...`);
+  const bitmap = await createImageBitmap(file);
+  const maxSide = 1600;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { alpha:false });
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h); ctx.drawImage(bitmap,0,0,w,h);
+  if(bitmap.close) bitmap.close();
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.88));
+  const finalBlob = blob || await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  if(!finalBlob) throw new Error('could not prepare image');
+  const ext = finalBlob.type.includes('webp') ? 'webp' : 'jpg';
+  const uploadFile = new File([finalBlob], `mirror-${current?.fid || 'image'}.${ext}`, { type: finalBlob.type || 'image/jpeg' });
+  return { file: uploadFile, originalMb, uploadMb: uploadFile.size / (1024 * 1024), compressed:true };
+}
+$('file').addEventListener('change', async e => {
+  const selected = e.target.files && e.target.files[0]; if(!selected || !current) return;
+  const previewUrl = URL.createObjectURL(selected); $('preview').src=previewUrl; $('preview').style.display='block'; $('imageEmpty').style.display='none';
+  const controller = new AbortController();
+  let timer;
+  try {
+    const prepared = await prepareUploadImage(selected);
+    if(prepared.uploadMb > 16) throw new Error(`prepared image is still ${prepared.uploadMb.toFixed(1)}mb. try exporting smaller.`);
+    setStatus(prepared.compressed ? `uploading compressed image (${prepared.originalMb.toFixed(1)}mb → ${prepared.uploadMb.toFixed(1)}mb)...` : `uploading image (${prepared.uploadMb.toFixed(1)}mb)...`);
+    const fd = new FormData(); fd.append('fid', String(current.fid)); fd.append('mirror_id', current.id || ''); fd.append('image', prepared.file);
+    timer = setTimeout(() => controller.abort(), 25000);
+    const r = await fetch('/api/test/mirror-upload-image', { method:'POST', body:fd, signal:controller.signal });
+    const text = await r.text();
+    let data = {}; try { data = text ? JSON.parse(text) : {}; } catch(_) { throw new Error(text.slice(0, 180) || `upload failed with status ${r.status}`); }
+    if(!r.ok || !data.ok) throw new Error(data.error || `upload failed with status ${r.status}`);
+    setStatus('image saved for this mirror.', 'success'); toast('image saved');
+  } catch(err) {
+    const msg = err.name === 'AbortError' ? 'upload timed out after 25s. try a smaller image or better connection.' : (err.message || String(err));
+    setStatus(msg, 'error');
+  }
+  finally { if(timer) clearTimeout(timer); e.target.value=''; }
+});
+const initial = new URLSearchParams(location.search).get('fid'); if(initial){ $('fid').value=initial; load(initial); }
+</script>
+</body>
+</html>"#,
+    )
 }
 
 pub async fn generate_page(State(state): State<AppState>) -> Result<Html<String>, AppError> {

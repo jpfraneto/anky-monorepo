@@ -426,7 +426,7 @@
           var resp = await provider.connect();
           var walletAddress = resp.publicKey.toString();
           var nonce = 'anky-auth-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-          var message = 'Sign in to anky.app\n\nThis signature proves you own this wallet.\nNonce: ' + nonce;
+          var message = 'Sign in to poiesis.anky.app\n\nThis signature proves you own this wallet.\nNonce: ' + nonce;
           var encodedMessage = new TextEncoder().encode(message);
           var signResult = await provider.signMessage(encodedMessage, 'utf8');
           var sigBytes = signResult.signature || signResult;

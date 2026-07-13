@@ -14,10 +14,23 @@
       width: 1920px;
       height: 1080px;
       overflow: hidden;
-      background: #0a0a0a;
+      background: #06101d;
       color: #e0e0e0;
       font-family: 'JetBrains Mono', monospace;
+      --kingdom-primary: #38bdf8;
+      --kingdom-secondary: #2563eb;
+      --kingdom-accent: #a78bfa;
+      --kingdom-deep: #06101d;
     }
+
+    body.kingdom-primordia { --kingdom-primary:#dc2626; --kingdom-secondary:#7f1d1d; --kingdom-accent:#f97316; --kingdom-deep:#170808; }
+    body.kingdom-emblazion { --kingdom-primary:#f97316; --kingdom-secondary:#b45309; --kingdom-accent:#facc15; --kingdom-deep:#1a0b05; }
+    body.kingdom-chryseos { --kingdom-primary:#facc15; --kingdom-secondary:#ca8a04; --kingdom-accent:#fff7ad; --kingdom-deep:#171206; }
+    body.kingdom-eleasis { --kingdom-primary:#22c55e; --kingdom-secondary:#166534; --kingdom-accent:#86efac; --kingdom-deep:#06150c; }
+    body.kingdom-voxlumis { --kingdom-primary:#38bdf8; --kingdom-secondary:#2563eb; --kingdom-accent:#a78bfa; --kingdom-deep:#06101d; }
+    body.kingdom-insightia { --kingdom-primary:#8b5cf6; --kingdom-secondary:#4c1d95; --kingdom-accent:#c084fc; --kingdom-deep:#100720; }
+    body.kingdom-claridium { --kingdom-primary:#f8fafc; --kingdom-secondary:#94a3b8; --kingdom-accent:#bae6fd; --kingdom-deep:#071018; }
+    body.kingdom-poiesis { --kingdom-primary:#60a5fa; --kingdom-secondary:#4f46e5; --kingdom-accent:#f0abfc; --kingdom-deep:#08091d; }
 
     .overlay {
       width: 1920px;
@@ -25,6 +38,27 @@
       position: relative;
       display: flex;
       flex-direction: column;
+      background:
+        radial-gradient(circle at 20% 22%, color-mix(in srgb, var(--kingdom-primary) 20%, transparent), transparent 35%),
+        radial-gradient(circle at 78% 72%, color-mix(in srgb, var(--kingdom-accent) 16%, transparent), transparent 38%),
+        linear-gradient(135deg, var(--kingdom-deep), #05050a 56%, color-mix(in srgb, var(--kingdom-secondary) 20%, #05050a));
+    }
+
+    .overlay::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 78px, color-mix(in srgb, var(--kingdom-primary) 7%, transparent) 79px 80px),
+        repeating-radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--kingdom-accent) 8%, transparent) 0 2px, transparent 3px 76px);
+      opacity: 0.45;
+      animation: kingdomBreath 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes kingdomBreath {
+      from { opacity: 0.25; transform: scale(1); }
+      to { opacity: 0.55; transform: scale(1.015); }
     }
 
     /* Header row: @username left, $ANKY center */
@@ -45,8 +79,8 @@
     .header-title {
       font-family: 'Righteous', cursive;
       font-size: 36px;
-      color: #7b2ff7;
-      text-shadow: 0 0 20px rgba(123, 47, 247, 0.4);
+      color: var(--kingdom-primary);
+      text-shadow: 0 0 22px color-mix(in srgb, var(--kingdom-primary) 55%, transparent);
       letter-spacing: 4px;
       position: absolute;
       left: 50%;
@@ -68,7 +102,7 @@
 
     .life-bar-fill {
       height: 100%;
-      background: linear-gradient(90deg, #ff4444, #ff8800, #44ff44);
+      background: linear-gradient(90deg, #ff4444, var(--kingdom-primary), #44ffcc);
       border-radius: 4px;
       transition: width 0.3s ease;
       width: 100%;
@@ -105,23 +139,41 @@
     /* Text area */
     .text-area {
       flex: 1;
-      margin: 12px 40px;
-      padding: 24px;
-      background: #0f0f1a;
-      border: 2px solid #1a1a2e;
-      border-radius: 12px;
+      margin: 18px 150px 14px;
+      padding: 34px 42px;
+      background: rgba(4, 8, 18, 0.64);
+      border: 1px solid color-mix(in srgb, var(--kingdom-primary) 35%, #1a1a2e);
+      border-radius: 28px;
       overflow: hidden;
       position: relative;
+      box-shadow:
+        0 0 60px color-mix(in srgb, var(--kingdom-primary) 13%, transparent),
+        inset 0 0 42px rgba(0,0,0,0.35);
+      backdrop-filter: blur(6px);
     }
 
     .text-content {
-      font-size: 26px;
-      line-height: 1.5;
-      color: #e8e8e8;
-      word-wrap: break-word;
-      white-space: pre-wrap;
+      font-size: var(--live-font-size, 22px);
+      line-height: 1.42;
+      color: #eef7ff;
       overflow: hidden;
       height: 100%;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      white-space: pre-wrap;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.65);
+    }
+
+    #liveText {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
     }
 
     .idle-message {
@@ -225,7 +277,7 @@
 
     .progress-fill {
       height: 100%;
-      background: linear-gradient(90deg, #7b2ff7, #c4a0ff);
+      background: linear-gradient(90deg, var(--kingdom-secondary), var(--kingdom-primary), var(--kingdom-accent));
       border-radius: 6px;
       transition: width 0.5s ease;
       width: 0%;
@@ -318,16 +370,27 @@
     <div class="ticker">
       <div class="ticker-content">
         <div class="ticker-item"><span class="ca-label">CA:</span>{{ contract_address }}</div>
-        <div class="ticker-item">$ANKY on pump.fun</div>
+        <div class="ticker-item">$ANKY on Base</div>
         <div class="ticker-item">write for 8 minutes. become an anky.</div>
         <div class="ticker-item"><span class="ca-label">CA:</span>{{ contract_address }}</div>
-        <div class="ticker-item">$ANKY on pump.fun</div>
+        <div class="ticker-item">$ANKY on Base</div>
         <div class="ticker-item">write for 8 minutes. become an anky.</div>
       </div>
     </div>
   </div>
 
   <script>
+    // --- Active kingdom atmosphere (same 24h equation as runtime) ---
+    const ANKYVERSE_START_MS = 1691658000000;
+    const DAY_MS = 86400000;
+    const ANKYVERSE_KINGDOMS = [
+      'primordia', 'emblazion', 'chryseos', 'eleasis',
+      'voxlumis', 'insightia', 'claridium', 'poiesis'
+    ];
+    const dayIndex = Math.floor((Date.now() - ANKYVERSE_START_MS) / DAY_MS);
+    const activeKingdom = ANKYVERSE_KINGDOMS[((dayIndex % 8) + 8) % 8];
+    document.body.classList.add('kingdom-' + activeKingdom);
+
     // --- Sticker positions along the border (landscape) ---
     const STICKER_POSITIONS = [
       // Top edge
@@ -411,8 +474,8 @@
       } else if (data.is_live) {
         congratsMsg.style.display = 'none';
         idleMsg.style.display = 'none';
-        liveText.style.display = 'inline';
-        cursor.style.display = 'inline-block';
+        liveText.style.display = 'block';
+        cursor.style.display = 'none';
         bottomRow.style.visibility = 'visible';
 
         // @username + type badge
@@ -420,13 +483,15 @@
         if (data.writer_type === 'agent') nameStr += ' [agent]';
         writerName.textContent = nameStr;
 
-        // Update text (show last ~1200 chars for wider landscape)
+        // Update text. Keep the current thought centered and readable.
         const content = data.content || '';
-        const displayText = content.length > 1200 ? content.slice(-1200) : content;
+        const displayText = content.length > 760 ? content.slice(-760).replace(/^\S+\s+/, '') : content;
         liveText.textContent = displayText;
 
         const textArea = document.getElementById('textContent');
-        textArea.scrollTop = textArea.scrollHeight;
+        const len = displayText.length;
+        const fontSize = len > 620 ? 16 : len > 480 ? 18 : len > 320 ? 20 : 23;
+        textArea.style.setProperty('--live-font-size', fontSize + 'px');
 
         // Stats
         document.getElementById('wordCount').textContent = (data.words || 0) + ' words';

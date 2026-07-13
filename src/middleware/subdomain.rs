@@ -29,16 +29,69 @@ pub async fn pitch_subdomain(req: Request, next: Next) -> Response {
         if path.starts_with("/static/")
             || path.starts_with("/data/")
             || path.starts_with("/favicon")
+            || path.starts_with("/assets/")
             || path.starts_with("/api/")
+            || path == "/test"
             || path == "/image.png"
             || path == "/splash.png"
         {
             return next.run(req).await;
         }
 
-        // Everything else gets the miniapp
+        // Everything else gets the miniapp. Keep this uncached: Warpcast/Cloudflare can
+        // otherwise hold an old inline template while the release binary is already new.
         let html = include_str!("../../templates/mirror_miniapp.html");
-        return axum::response::Html(html).into_response();
+        // Per-mirror share URLs (?a=<artifact_id>) unfurl as launchable cards:
+        // swap the default fc:miniapp embed for one pointing at that mirror's OG image.
+        let html = match req
+            .uri()
+            .query()
+            .and_then(|q| {
+                q.split('&')
+                    .find(|p| p.starts_with("a="))
+                    .map(|p| p.trim_start_matches("a=").to_string())
+            })
+            .filter(|id| {
+                !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+            }) {
+            Some(artifact_id) => {
+                let meta = format!(
+                    "<meta name=\"fc:miniapp\" content='{{\"version\":\"1\",\"imageUrl\":\"https://mirror.anky.app/api/og/{id}.png\",\"button\":{{\"title\":\"get my mirror\",\"action\":{{\"type\":\"launch_miniapp\",\"name\":\"anky mirror\",\"url\":\"https://mirror.anky.app/?a={id}\",\"splashImageUrl\":\"https://mirror.anky.app/assets/ui/seal_medallion.png\",\"splashBackgroundColor\":\"#120e1c\"}}}}}}' />",
+                    id = artifact_id
+                );
+                let start = html.find("<!--FC_EMBED_META-->");
+                let end = html.find("<!--/FC_EMBED_META-->");
+                match (start, end) {
+                    (Some(s), Some(e)) if e > s => {
+                        format!(
+                            "{}{}{}",
+                            &html[..s],
+                            meta,
+                            &html[e + "<!--/FC_EMBED_META-->".len()..]
+                        )
+                    }
+                    _ => html.to_string(),
+                }
+            }
+            None => html.to_string(),
+        };
+        return (
+            [
+                (axum::http::header::CONTENT_TYPE, "text/html; charset=utf-8"),
+                (
+                    axum::http::header::CACHE_CONTROL,
+                    "no-store, no-cache, must-revalidate, max-age=0",
+                ),
+                (axum::http::header::PRAGMA, "no-cache"),
+                (axum::http::header::EXPIRES, "0"),
+                (
+                    axum::http::header::HeaderName::from_static("x-anky-mirror-version"),
+                    "lazure-continuity-1",
+                ),
+            ],
+            html,
+        )
+            .into_response();
     }
 
     // ankycoin.com — browser landing page only (no miniapp)

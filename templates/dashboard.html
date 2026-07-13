@@ -13,6 +13,15 @@
   </div>
 </div>
 
+<div class="mirror-stats-grid">
+  <div class="stat-card"><span>reflections</span><strong>{{ mirror_stats.mirror.reflections_total }}</strong><small>{{ mirror_stats.mirror.unique_fids }} unique fids</small></div>
+  <div class="stat-card"><span>artifacts ready</span><strong>{{ mirror_stats.mirror.artifacts_ready }}</strong><small>{{ mirror_stats.mirror.artifacts_total }} total attempts</small></div>
+  <div class="stat-card"><span>mirrors minted</span><strong>{{ mirror_stats.mirror.minted_total }}/{{ mirror_stats.mirror.max_supply }}</strong><small>{{ mirror_stats.mirror.remaining }} remaining</small></div>
+  <div class="stat-card"><span>image cost</span><strong>${{ mirror_stats.money.estimated_total_mirror_image_cost_usd | round(method="ceil", precision=2) }}</strong><small>${{ mirror_stats.money.tracked_mirror_image_cost_usd | round(method="ceil", precision=2) }} tracked · {{ mirror_stats.money.untracked_ready_images }} estimated</small></div>
+  <div class="stat-card"><span>revenue</span><strong>${{ mirror_stats.money.tracked_revenue_usd | round(method="ceil", precision=2) }}</strong><small>{{ mirror_stats.money.estimated_mirror_revenue_eth_at_full_price | round(method="ceil", precision=4) }} ETH mirror estimate</small></div>
+  <div class="stat-card"><span>notifications</span><strong>{{ mirror_stats.mirror.notifications_enabled }}</strong><small>miniapp tokens stored</small></div>
+</div>
+
 <div class="dash-layout">
   <div class="dash-main">
     <div class="console" id="log-console"></div>
@@ -35,10 +44,43 @@
 </div>
 
 <style>
+  .mirror-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0.75rem 0 1rem;
+  }
+  .stat-card {
+    background: #111827;
+    border: 1px solid #29324a;
+    border-radius: 8px;
+    padding: 0.8rem;
+    min-height: 84px;
+  }
+  .stat-card span {
+    display: block;
+    color: #778099;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .stat-card strong {
+    display: block;
+    color: #f0f4ff;
+    font-size: 1.35rem;
+    margin-top: 0.35rem;
+    font-family: monospace;
+  }
+  .stat-card small {
+    display: block;
+    color: #687086;
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+  }
   .dash-layout {
     display: flex;
     gap: 1rem;
-    height: calc(100vh - 120px);
+    height: calc(100vh - 235px);
   }
   .dash-main {
     flex: 1;
@@ -79,7 +121,11 @@
   }
   .dim { color: #555; }
 
+  @media (max-width: 1200px) {
+    .mirror-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   @media (max-width: 900px) {
+    .mirror-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dash-layout {
       flex-direction: column;
       height: auto;

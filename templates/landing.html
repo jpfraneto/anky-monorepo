@@ -517,8 +517,7 @@
     function encodeAnkyChar(char) { return char === ' ' ? 'SPACE' : char; }
     function decodeAnkyChar(token) { return token === 'SPACE' ? ' ' : token; }
     function canonicalAnkyLine(line, index) {
-      if (line === '8000') return line;
-      const separatorIndex = index === 0 ? line.indexOf(' ') : 4;
+      const separatorIndex = line.indexOf(' ');
       if (separatorIndex <= 0 || line[separatorIndex] !== ' ') return line;
       const left = line.slice(0, separatorIndex);
       const token = line.slice(separatorIndex + 1);
@@ -542,7 +541,7 @@
     function activate() { state.active = true; syncWriterViewport(); document.body.classList.add('writing-open'); document.body.classList.remove('demo-open'); window.scrollTo({ top:0, behavior:'auto' }); focusWriting(); setTimeout(syncWriterViewport, 80); render(); }
     function closeModal() { if (state.started && !state.closed) return; document.body.classList.remove('writing-open', 'writing-started', 'writing-finished', 'demo-open'); state.active = false; render(); }
     function startSession(char) { const now = Date.now(); state.started = true; state.closed = false; state.finishedAsAnky = false; state.savedToArchive = false; state.startTime = now; state.lastKeyTime = now; state.lastInputAt = now; document.body.classList.add('writing-open', 'writing-started'); document.body.classList.remove('writing-finished'); state.ankyLines.push(String(now) + ' ' + encodeAnkyChar(char)); clearInterval(state.tick); state.tick = setInterval(renderTimer, 100); }
-    function addAnky(char) { const now = Date.now(); if (!state.started) { startSession(char); return; } const delta = Math.min(7999, now - state.lastKeyTime); state.ankyLines.push(String(delta).padStart(4,'0') + ' ' + encodeAnkyChar(char)); state.lastKeyTime = now; state.lastInputAt = now; }
+    function addAnky(char) { const now = Date.now(); if (!state.started) { startSession(char); return; } const delta = Math.max(0, now - state.lastKeyTime); state.ankyLines.push(String(delta) + ' ' + encodeAnkyChar(char)); state.lastKeyTime = now; state.lastInputAt = now; }
     function finishWord() { if (!state.currentWord) return; state.threadText = state.threadText + state.currentWord + ' '; state.currentWord = ''; }
     function backupWriting() { try { localStorage.setItem('anky_landing_latest_raw', state.rawText); localStorage.setItem('anky_landing_latest_anky', rawAnky()); } catch (err) {} }
     function setArchiveStatus(text) { copyStatusEl.textContent = text; archiveExportStatusEl.textContent = text; }
@@ -555,7 +554,6 @@
       let total = 0;
       for (let i = 1; i < lines.length; i++) {
         const line = lines[i];
-        if (line === '8000') { total += 8000; continue; }
         const delta = parseInt(line.split(' ')[0], 10);
         if (Number.isFinite(delta)) total += delta;
       }
@@ -573,7 +571,6 @@
     function seedArchiveFromLatest() {
       try {
         const latestAnky = canonicalAnkyText(localStorage.getItem('anky_landing_latest_anky') || '');
-        if (!latestAnky.endsWith(lineBreak + '8000')) return;
         const durationMs = estimatedDurationMsFromAnky(latestAnky);
         if (durationMs < totalMs) return;
         const items = readArchive();
@@ -657,11 +654,11 @@
       setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
       setArchiveStatus(items.length + ' full .anky' + (items.length === 1 ? '' : 's') + ' exported as zip');
     }
-    function finishSession() { if (!state.started || state.closed) return; finishWord(); state.finishedAsAnky = Date.now() - state.startTime >= totalMs; state.closed = true; state.ankyLines.push('8000'); clearTimeout(state.silenceTimeout); clearInterval(state.tick); document.body.classList.remove('writing-started'); document.body.classList.add('writing-open', 'writing-finished'); screenEl.classList.add('finished'); revealPaneEl.classList.add('visible'); rawTextOutEl.textContent = state.rawText; if (ankyOutEl) ankyOutEl.textContent = displayAnky(); backupWriting(); archiveSession(); render(); }
+    function finishSession() { if (!state.started || state.closed) return; finishWord(); state.finishedAsAnky = Date.now() - state.startTime >= totalMs; state.closed = true; clearTimeout(state.silenceTimeout); clearInterval(state.tick); document.body.classList.remove('writing-started'); document.body.classList.add('writing-open', 'writing-finished'); screenEl.classList.add('finished'); revealPaneEl.classList.add('visible'); rawTextOutEl.textContent = state.rawText; if (ankyOutEl) ankyOutEl.textContent = displayAnky(); backupWriting(); archiveSession(); render(); }
     function resetSilence() { clearTimeout(state.silenceTimeout); state.silenceTimeout = setTimeout(finishSession, silenceMs); }
     function acceptChar(char) { if (state.closed) return; addAnky(char); state.rawText = state.rawText + char; state.lastChar = char; if (char === ' ') finishWord(); else state.currentWord = state.currentWord + char; backupWriting(); resetSilence(); render(); }
     function resetDemo(event) { if (event) event.preventDefault(); clearTimeout(state.silenceTimeout); clearInterval(state.tick); state.active = true; state.started = false; state.closed = false; state.finishedAsAnky = false; state.savedToArchive = false; state.rawText = ''; state.currentWord = ''; state.lastChar = ''; state.threadText = ''; state.ankyLines = []; state.startTime = 0; state.lastKeyTime = 0; state.lastInputAt = 0; nativeInputEl.value = ''; syncWriterViewport(); document.body.classList.add('writing-open'); document.body.classList.remove('writing-started', 'writing-finished'); setArchiveStatus(''); screenEl.classList.remove('finished'); revealPaneEl.classList.remove('visible'); focusWriting(); setTimeout(syncWriterViewport, 80); render(); }
-    function displayAnky() { return state.ankyLines.map(function(line, index){ const canonical = canonicalAnkyLine(line, index); if (canonical === '8000') return '8000'; const i = canonical.indexOf(' '); const left = canonical.slice(0, i); const right = canonical.slice(i + 1); return left + ' ' + (decodeAnkyChar(right) === ' ' ? 'SPACE' : right); }).join(lineBreak); }
+    function displayAnky() { return state.ankyLines.map(function(line, index){ const canonical = canonicalAnkyLine(line, index); const i = canonical.indexOf(' '); const left = canonical.slice(0, i); const right = canonical.slice(i + 1); return left + ' ' + (decodeAnkyChar(right) === ' ' ? 'SPACE' : right); }).join(lineBreak); }
     function rawAnky() { return canonicalAnkyText(state.ankyLines.join(lineBreak)); }
     async function copy(text, label) { try { await navigator.clipboard.writeText(text); copyStatusEl.textContent = label + ' copied'; } catch (err) { copyStatusEl.textContent = 'copy failed'; } }
     function rejected(key) { return ['Backspace','Delete','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','Tab'].includes(key); }

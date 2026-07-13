@@ -401,7 +401,7 @@
           </span>
         </button>
       </div>
-      <a class="anky-tv-btn" href="https://pump.fun/coin/6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump" target="_blank" rel="noopener">BUY $ANKY</a>
+      <a class="anky-tv-btn" href="https://dexscreener.com/base/0x323e74c31915db296B82b032f9665924f31EFba3" target="_blank" rel="noopener">$ANKY</a>
     </div>
   </nav>
   <div class="auth-panel-backdrop" id="auth-panel-backdrop" hidden></div>
@@ -519,7 +519,7 @@
 
   <!-- Bottom Live Bar -->
   <div class="bottom-live-bar" id="bottom-live-bar" style="display:none;">
-    <a class="bottom-live-watch-btn" id="bottom-live-watch" href="https://pump.fun/coin/6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump" target="_blank" rel="noopener">
+    <a class="bottom-live-watch-btn" id="bottom-live-watch" href="/stream/overlay">
       <span class="live-dot"></span>
       WATCH LIVE
     </a>
@@ -848,7 +848,7 @@
         var walletAddress = resp.publicKey.toString();
         // Create a challenge nonce
         var nonce = 'anky-auth-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-        var message = 'Sign in to anky.app\n\nThis signature proves you own this wallet.\nNonce: ' + nonce;
+        var message = 'Sign in to poiesis.anky.app\n\nThis signature proves you own this wallet.\nNonce: ' + nonce;
         // Request signature
         var encodedMessage = new TextEncoder().encode(message);
         var signResult = await provider.signMessage(encodedMessage, 'utf8');
@@ -1072,7 +1072,11 @@
       if (!url) return '';
       try {
         var parsed = new URL(url, window.location.origin);
-        if (parsed.origin === window.location.origin || parsed.hostname === 'anky.app') {
+        if (
+          parsed.origin === window.location.origin ||
+          parsed.hostname === 'poiesis.anky.app' ||
+          parsed.hostname === 'anky.app'
+        ) {
           return parsed.pathname + parsed.search;
         }
         return parsed.href;
@@ -1349,7 +1353,7 @@
       ctx.fillStyle = '#a06fff';
       ctx.font = '400 ' + cfg.brandSize + 'px "Righteous", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('https://anky.app', canvas.width / 2, canvas.height - 78);
+      ctx.fillText('https://poiesis.anky.app', canvas.width / 2, canvas.height - 78);
 
       return new Promise(function(resolve, reject) {
         canvas.toBlob(function(blob) {

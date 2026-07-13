@@ -1,14 +1,17 @@
 pub mod apns;
 pub mod claude;
 pub mod comfyui;
+pub mod continuity;
 pub mod gemini;
 pub mod grok;
 pub mod hermes;
 pub mod honcho;
 pub mod mind;
+pub mod mirror_signal;
 pub mod neynar;
 pub mod notification;
 pub mod ollama;
+pub mod openai_image;
 pub mod openrouter;
 pub mod payment;
 pub mod push_scheduler;

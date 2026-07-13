@@ -4,74 +4,64 @@
 
 ## what this is
 
-a minimal protocol for capturing forward-only keystroke sessions
-as immutable, hash-verifiable plain text files.
+An `.anky` file is a minimal, hash-verifiable record of a forward-only writing rhythm.
 
-one file format. one hash function. one optional public anchor.
+It is not a journal schema. It is not metadata. It is not a transcript plus timing data.
+It is the ordered stream of accepted writing events.
 
-this specification defines:
+This specification defines:
 
 - the canonical `.anky` file format
-- rules for parsing and verifying its contents
-- the hashing procedure
-- the boundary between canonical session data and everything else
+- how to parse writing events
+- how to determine whether a session is a complete anky
+- how to hash the exact bytes
+- what must stay outside the canonical stream
 
-this specification does not define identity, authorship, humanness,
-literary quality, consciousness, or meaning.
-it defines only how a writing session is represented and verified.
+This specification does not define identity, authorship, literary quality,
+consciousness, interpretation, model output, or reflection content.
 
-an `.anky` is the writing session itself.
-
-the first element in the long string is the timestamp on which the session starts.
-everything after that is the rhythm of the writing:
-delta, character, delta, character, delta, character,
-until silence closes the session.
-
-the `.anky` string does not describe the session.
-it is the session.
+An `.anky` is determined only by the writing rhythm it contains.
 
 ---
 
 ## the atom
 
-a writing session is a plain text file.
+A writing session is a UTF-8 plain text file.
 
-it opens with the exact unix epoch millisecond of the first keystroke.
-after that, each line is one accepted character paired with the elapsed
-milliseconds since the previous accepted character.
-the session closes with a final `8000` line.
+Each line is one accepted character event.
+
+The first line stores the absolute Unix epoch millisecond of the first accepted
+character plus the character payload.
+
+Every later line stores the elapsed milliseconds since the previous accepted
+character plus the character payload.
 
 ```text
-{epoch_ms} {character_or_SPACE}         ← line 1: absolute start time of the session
-{delta_ms_0000_to_7999} {character_or_SPACE}
-{delta_ms_0000_to_7999} {character_or_SPACE}
+{epoch_ms} {character_or_SPACE}
+{delta_ms} {character_or_SPACE}
+{delta_ms} {character_or_SPACE}
 ...
-8000                           ← terminal silence marker
 ```
 
-no summary. no side metadata. no interpretation inside the file.
-if it did not happen in the writing rhythm, it is not in the canonical string.
+No summary. No side metadata. No author identity. No model output. No
+interpretation. If it did not happen as an accepted writing character, it is not
+in the canonical `.anky` stream.
 
 ---
 
 ## the three rules
 
 **1. forward only.**
-no backspace. no delete. no arrow keys. no enter. no paste. no editing.
-only characters that advance the text are recorded.
-typos stay. hesitations stay. the mess stays.
+No backspace. No delete. No arrow-key edits. No enter. No paste. No replacement.
+Only accepted characters that advance the text are recorded.
 
 **2. the rhythm is part of the writing.**
-the text is here.
-the pauses are here.
-the exact moment of beginning is here.
-the whole cadence of the writing session is encoded into the string.
+The text is here. The pauses are here. The absolute beginning is here. The cadence
+between accepted characters is encoded directly into the file.
 
-**3. immutable after creation.**
-the `.anky` file is sealed the moment the terminal `8000` line is written.
-it is never modified after that.
-derived artifacts may come and go.
-the canonical file does not change.
+**3. completion is arithmetic.**
+A session is a complete anky when the accumulated writing deltas are at least
+`480000ms`. Below that threshold, it is an unfinished or open writing session.
 
 ---
 
@@ -80,297 +70,238 @@ the canonical file does not change.
 ### line 1
 
 ```text
-{epoch_ms} {character_or_SPACE}\n
+{epoch_ms} {character_or_SPACE}
 ```
 
-`epoch_ms` is the absolute unix timestamp in milliseconds of the first keystroke.
-`character_or_SPACE` is the first accepted character typed, except that a typed
-space is encoded as the exact ascii token `SPACE`.
-the separator is exactly one ascii space (`0x20`).
-the line terminator is line feed (`\n`, `0x0a`).
+`epoch_ms` is the absolute Unix timestamp in milliseconds of the first accepted
+character.
 
-example:
+`character_or_SPACE` is the first accepted character payload. A typed space is
+encoded as the exact ASCII token `SPACE`.
+
+The delimiter is the first single ASCII space (`0x20`) after the number.
+
+Example:
 
 ```text
 1776098721818 w
 ```
 
-this line answers: when, exactly, did this human begin?
+This line answers: when did the writing stream begin?
 
 ### subsequent lines
 
 ```text
-{delta_ms} {character_or_SPACE}\n
+{delta_ms} {character_or_SPACE}
 ```
 
-`delta_ms` is the elapsed milliseconds since the previous accepted keystroke.
-it is zero-padded to 4 digits and capped to the range `0000` to `7999`.
+`delta_ms` is the elapsed milliseconds since the previous accepted character.
+It is a variable-length non-negative integer.
 
-`character_or_SPACE` is the actual character that was typed,
-except that the space character is represented by the exact ascii token `SPACE`.
-No other token aliases are defined.
-
-example:
+These are structurally valid delta prefixes:
 
 ```text
-0048 r
-0131 i
-0041 t
-0162 e
-0301 SPACE
+42 h
+0 h
+16032 h
 ```
+
+The delimiter is the first single ASCII space after the number. Everything after
+that delimiter is the character payload token.
 
 ### the space character
 
-a typed space is stored as the exact token:
+A typed space is stored as the exact token:
 
 ```text
 SPACE
 ```
 
-this avoids ambiguous trailing whitespace and future parser errors.
-the line for a typed space contains the delta, one separator space, and then
-the four ascii letters `SPACE`.
+The line for a typed space contains the delta, one delimiter space, and then the
+five ASCII letters `SPACE`.
 
 ```text
-0301 SPACE
+301 SPACE
 ```
 
-means: 301ms elapsed, then the space key was pressed.
+means: 301ms elapsed, then the space key was accepted.
 
-literal trailing-space payloads are not canonical:
+Literal trailing-space payloads are not canonical:
 
 ```text
-0301␠␠
+301  
 ```
 
-must be rejected by compliant parsers or migrated before hashing.
-Here `␠` is only a visual marker for a space byte; it is not part of the file.
-
-### the terminal line
-
-the session closes with:
-
-```text
-8000
-```
-
-`8000` is reserved.
-it is not a character record.
-it is the terminal silence marker.
-
-it means the writing fell into silence long enough for the client
-to close the session.
-
-the file ends after this line.
-nothing follows it.
+That line must be rejected by compliant parsers before hashing.
 
 ### encoding
 
-- the file is utf-8 encoded
-- line endings are `\n` only, never `\r\n`
+- the file is UTF-8 encoded
+- line endings are LF (`\n`) only, never CRLF (`\r\n`)
 - no byte order mark
-- character payloads should be normalized by the client before capture if the client performs text normalization at all
-
-### what is not in the file
-
-- the writer's name, wallet, or device
-- word count, duration, or any derived metric
-- commentary about the writing
-- model output
-- anything that did not happen in the writing stream itself
+- the canonical stream contains only accepted character event lines
+- character payloads should be normalized by the client before capture if the
+  client performs text normalization at all
 
 ---
 
-## a small real example
+## completion
+
+An anky is determined arithmetically.
+
+For line 1, the accepted writing duration is `0`.
+For each later line, add `delta_ms` to the accumulated writing duration.
+
+```text
+accepted_writing_duration_ms = sum(delta_ms for all non-initial lines)
+```
+
+If `accepted_writing_duration_ms >= 480000`, the file represents a complete anky.
+
+If `accepted_writing_duration_ms < 480000`, the file represents an unfinished or
+open writing session.
+
+Reflection eligibility, proof eligibility, or app-specific unlocks may depend on
+this arithmetic threshold.
+
+Client apps may still have ritual policy, such as an 8-second silence timeout.
+That timeout is a UI/session policy. It is not a synthetic record inside the
+primitive writing stream.
+
+If a client resumes an unfinished session after an interruption, the first new
+accepted character may be appended with delta `0` so non-writing interruption time
+is not encoded into the writing rhythm.
+
+---
+
+## a small example
 
 ```text
 1712345678000 h
-0204 e
-0187 l
-0143 l
-0198 o
-0301 SPACE
-0089 w
-8000
+204 e
+187 l
+143 l
+198 o
+301 SPACE
+89 w
 ```
 
-this reconstructs as:
+This reconstructs as:
 
 ```text
 hello w
 ```
 
-what this string preserves:
+What this string preserves:
 
 - the exact moment the session began
-- every inter-keystroke interval
+- every inter-character interval
 - the fact that a real space was typed, represented unambiguously as `SPACE`
-- the final terminal silence that closed the session
 
-the text is not all that is here.
-the rhythm is here too.
+The text is not all that is here. The rhythm is here too.
 
 ---
 
 ## the hash
 
 ```text
-session_hash = sha256(raw_utf8_bytes_of_the_file)
+session_hash = sha256(raw_utf8_bytes_of_the_canonical_file)
 ```
 
-computed on the writing device.
-never by a server if the implementation cares about local truth.
+Hash the exact bytes of the canonical `.anky` file.
 
-the hash is the identity of the session.
-the filename may be the hash:
+Do not normalize line endings before hashing.
+Do not trim whitespace before hashing.
+Do not hash reconstructed prose.
+Do not hash parsed JSON.
+Do not hash sidecar metadata.
+
+The hash is the identity of the session. The filename may be the hash:
 
 ```text
 {session_hash}.anky
 ```
 
-verification is offline and requires no authority:
+Verification is offline and requires no authority:
 
 ```python
 sha256(open(filepath, "rb").read()).hexdigest() == filepath.split("/")[-1].replace(".anky", "")
 ```
 
-if this holds, the file is intact and unmodified since the session ended.
-if it fails, the file has changed.
+If this holds, the file bytes match the claimed hash. If it fails, the file bytes
+have changed or the claimed hash is wrong.
 
 ---
 
-## verification levels
+## verification
 
-the protocol supports four verification levels.
-each level is independent and builds on the previous.
+The protocol supports three canonical checks.
 
-**level 0 — structural validity**
-the file parses according to the format rules above:
-one opening epoch line, zero or more delta-character lines,
-and one terminal `8000` line.
+**1. structural validity**
+The file parses according to the format rules above: one opening epoch line,
+zero or more delta-character lines, LF-only, no BOM, valid character payloads,
+and no metadata records.
 
-**level 1 — integrity**
-the sha-256 of the raw utf-8 bytes matches the expected hash.
-the file has not been modified since it was created.
+**2. integrity**
+The SHA-256 hash of the raw UTF-8 bytes matches the expected hash.
 
-**level 2 — anchored existence**
-the session hash appears in a valid public anchor.
-this proves the hash existed no later than the anchor timestamp,
-under control of whatever key or wallet produced the anchor.
+**3. completion**
+The accumulated writing deltas are at least `480000ms`.
 
-**level 3 — claimed provenance**
-a wallet, application, or device claims association with the session.
-this relies on external systems.
-the protocol itself does not establish this.
-
-**level 4 — humanness**
-the protocol does not reach level 4.
-it cannot prove the session was written by an unaided human.
-it cannot prove the writer was not using automation, scripted replay,
-accessibility injection, or a modified client.
-
-the hash proves integrity.
-the anchor proves existence.
-neither proves authorship.
-the protocol is honest about this boundary.
+The hash proves byte integrity. The arithmetic proves whether the encounter is a
+complete anky. The stream does not prove who or what produced it.
 
 ---
 
 ## what the data reveals
 
-given only the `.anky` file, a reader can derive:
+Given only the `.anky` file, a reader can derive:
 
 - exact session start time
-- duration of every inter-keystroke interval
+- every inter-character interval
+- accumulated writing duration
 - pause patterns and hesitation points
 - rhythm consistency across the session
 - reconstructed text including typos and disfluencies
-- the final silence that closed the session
 
-given only the `.anky` file, a reader cannot determine:
+Given only the `.anky` file, a reader cannot determine:
 
 - why any particular pause occurred
 - who wrote it, without external linkage
-- whether the writing was unaided
 - what meaning should be assigned to the rhythm
 
-the silence between characters is data.
-it is not commentary.
-it is not interpretation.
-it is only the record.
+The silence between accepted characters is data. It is not commentary.
 
 ---
 
 ## capture compliance
 
-a capture client is protocol-compliant only if it enforces:
+A capture client is protocol-compliant only if it enforces:
 
-- rejection of backspace, delete, arrow keys, enter, paste, and editing operations
-- no synthetic content records beyond the required opening epoch line and closing `8000` line
-- literal storage of typed characters, with typed spaces encoded as `SPACE`
-- zero-padded 4-digit deltas for all non-initial character lines
-- delta capping at `7999`
-- local hash computation from exact file bytes
-- no modification of the `.anky` file after session end
-- utf-8 output with `\n` line endings
+- rejection of backspace, delete, arrow-key edits, enter, paste, replacement,
+  and other canonical edit operations
+- no synthetic content records
+- literal storage of accepted characters, with typed spaces encoded as `SPACE`
+- variable-length non-negative integer deltas
+- local hash computation from exact canonical file bytes
+- UTF-8 output with LF line endings
+- no metadata, author identity, model output, interpretation, or reflection text
+  inside the canonical `.anky` stream
 
-a compliant client should also document its policy on:
-autocorrect, text substitution, IME composition, voice input,
-and accessibility input methods.
+A compliant client should also document its policy on autocorrect, text
+substitution, IME composition, voice input, and accessibility input methods.
 
-if any of these are permitted, they belong in derived metadata,
-not in the canonical file.
-
----
-
-## optional public anchoring
-
-the session hash may be anchored publicly.
-
-anchoring is not required for validity.
-the `.anky` file stands on its own.
-
-anchoring proves:
-
-- this exact hash existed
-- no later than the anchor timestamp
-- under control of the key or wallet that produced the anchor
-
-anchoring does not reveal session content.
-the anchor layer may evolve.
-the canonical file does not.
-
----
-
-## filesystem layout
-
-sessions can live anywhere files can live.
-
-```text
-~/ankys/
-  2026/
-    04/
-      13/
-        {session_hash}.anky
-```
-
-no database required.
-no server required.
-no app required.
-
-an obsidian vault. a git repository. icloud drive. a usb drive.
-anywhere the filesystem exists, ankys can live.
+If any of these are permitted, they belong in derived metadata, not in the
+canonical file.
 
 ---
 
 ## derived data
 
-the `.anky` file is the sole canonical record.
-if it is lost, the session is lost.
-if it exists, every downstream artifact can be regenerated from it.
+The `.anky` file is the sole canonical record. If it is lost, the session is lost.
+If it exists, downstream artifacts can be regenerated from it.
 
-derived artifacts may live beside it:
+Derived artifacts may live beside it:
 
 ```text
 {hash}.anky
@@ -380,26 +311,9 @@ derived artifacts may live beside it:
 {hash}.conversation.json
 ```
 
-a sidecar can be deleted and rebuilt.
-the `.anky` file cannot.
+A sidecar can be deleted and rebuilt. The `.anky` file cannot.
 
-metadata is downstream.
-the writing is upstream.
-
----
-
-## what this protocol is not
-
-it is not a journaling app.
-it is not a productivity tool.
-it is not a proof-of-humanness system.
-it is not consciousness itself.
-
-it is a keystroke protocol.
-that is already enough.
-
-it captures the noisy, wandering, alive mind
-exactly as it moved through the keyboard.
+Metadata is downstream. The writing is upstream.
 
 ---
 
@@ -410,68 +324,76 @@ import hashlib
 import os
 
 
+FULL_ANKY_DURATION_MS = 480000
+SPACE_TOKEN = "SPACE"
+
+
 def parse_anky(filepath):
     with open(filepath, "rb") as f:
         raw = f.read()
 
     text = raw.decode("utf-8")
+    if text.startswith("\ufeff"):
+        raise ValueError("invalid anky: BOM is not allowed")
+    if "\r" in text:
+        raise ValueError("invalid anky: line endings must be LF only")
+
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines = lines[:-1]
 
-    if len(lines) < 2:
-        raise ValueError("invalid anky: needs at least a start line and terminal 8000")
-
-    if lines[-1] != "8000":
-        raise ValueError("invalid anky: missing terminal 8000 line")
+    if not lines:
+        raise ValueError("invalid anky: needs at least one accepted character")
 
     records = []
+    accumulated_ms = 0
 
-    first = lines[0]
-    first_sep = first.find(" ")
-    if first_sep == -1:
-        raise ValueError("line 1: missing separator")
-    epoch_str = first[:first_sep]
-    first_char = first[first_sep + 1 :]
-    if not epoch_str.isdigit():
-        raise ValueError("line 1: invalid epoch")
-    if first_char == "":
-        raise ValueError("line 1: missing character")
-
-    records.append({
-        "kind": "start",
-        "ms": int(epoch_str),
-        "char": first_char,
-    })
-
-    for i, line in enumerate(lines[1:-1], start=2):
+    for index, line in enumerate(lines):
         sep = line.find(" ")
-        if sep == -1:
-            raise ValueError(f"line {i}: missing separator")
-        ms_str = line[:sep]
-        char = line[sep + 1 :]
-        if len(ms_str) != 4 or not ms_str.isdigit():
-            raise ValueError(f"line {i}: invalid 4-digit delta")
-        if char == "":
-            raise ValueError(f"line {i}: missing character")
-        delta = int(ms_str)
-        if delta < 0 or delta > 7999:
-            raise ValueError(f"line {i}: delta out of range")
-        records.append({
-            "kind": "keystroke",
-            "ms": delta,
-            "char": char,
-        })
+        if sep <= 0:
+            raise ValueError(f"line {index + 1}: missing delimiter")
 
-    return records
+        number = line[:sep]
+        token = line[sep + 1 :]
+
+        if not number.isdigit():
+            raise ValueError(f"line {index + 1}: invalid number")
+        if len(number) > 1 and number.startswith("0"):
+            raise ValueError(f"line {index + 1}: leading zeroes are not canonical")
+
+        char = parse_payload(token, index + 1)
+        value = int(number)
+
+        if index == 0:
+            epoch_ms = value
+            records.append({"kind": "start", "ms": epoch_ms, "char": char})
+        else:
+            accumulated_ms += value
+            records.append({"kind": "keystroke", "ms": value, "char": char})
+
+    return {
+        "records": records,
+        "accepted_writing_duration_ms": accumulated_ms,
+        "complete": accumulated_ms >= FULL_ANKY_DURATION_MS,
+    }
 
 
-def reconstruct(records):
-    return "".join(r["char"] for r in records)
+def parse_payload(token, line_number):
+    if token == SPACE_TOKEN:
+        return " "
+    if token == " ":
+        raise ValueError(f"line {line_number}: spaces must be encoded as SPACE")
+    if token == "":
+        raise ValueError(f"line {line_number}: missing character payload")
+    if len(token) != 1:
+        raise ValueError(f"line {line_number}: payload must be one character or SPACE")
+    if ord(token) <= 31 or ord(token) == 127:
+        raise ValueError(f"line {line_number}: control characters are not accepted")
+    return token
 
 
-def start_time(records):
-    return records[0]["ms"]
+def reconstruct(parsed):
+    return "".join(record["char"] for record in parsed["records"])
 
 
 def verify(filepath):
@@ -485,29 +407,23 @@ def verify(filepath):
 
 ## longevity
 
-the format is deliberately minimal so that a file written today
-remains readable by any parser written decades from now.
+The format is deliberately minimal so a file written today remains readable by
+any parser written decades from now.
 
-if this specification changes, new rules should be additive.
-existing canonical files should never be reinterpreted.
+If this specification changes, new rules should be explicit. Existing canonical
+files should never be reinterpreted.
 
-the anchor layer may change.
-derived metadata may change.
-client implementations may change.
-the file remains what it was when it was written.
+Derived metadata may change. Client implementations may change. The file remains
+what it was when it was written.
 
 ---
 
 ## the bottom line
 
-a textarea. a timer. a file. a hash. an optional public anchor.
+A textarea. A stream. A file. A hash.
 
-you write forward.
-you do not edit.
-what comes out is real.
+You write forward. You do not edit. The rhythm is preserved.
 
-the proof can be public.
-the content can remain yours.
-the rhythm lives in the string as long as the file does.
+The encounter becomes bytes. The bytes become a hash.
 
 *the writing is the seed. everything else is fruit.*

@@ -763,8 +763,9 @@ async fn generate_sequential_chain(
                     match crate::services::gemini::save_image_jpeg(&img_result.base64, &image_id) {
                         Ok(filename) => {
                             script.scenes[i].image_path = filename.clone();
-                            script.scenes[i].image_url =
-                                format!("https://anky.app/data/images/{}", filename);
+                            script.scenes[i].image_url = state
+                                .config
+                                .public_url(&format!("/data/images/{}", filename));
                             state.emit_log(
                                 "INFO",
                                 "video",

@@ -266,7 +266,7 @@
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {
-      generatedUrl = data.url || ('https://anky.app/write?p=' + data.prompt_id);
+      generatedUrl = data.url || ('https://poiesis.anky.app/write?p=' + data.prompt_id);
       resultLink.textContent = generatedUrl;
       result.classList.add('visible');
       generateBtn.textContent = 'create link';

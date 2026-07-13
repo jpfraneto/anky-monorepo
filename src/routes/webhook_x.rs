@@ -113,9 +113,9 @@ pub async fn webhook_post(
                 continue;
             }
 
-            // Only handle direct mentions of @ankydotapp
-            if text.to_lowercase().contains("@ankydotapp") {
-                tracing::info!("X webhook: @ankydotapp mention in tweet {}", &tweet_id);
+            // Only handle direct mentions of @ankytheapp
+            if text.to_lowercase().contains("@ankytheapp") {
+                tracing::info!("X webhook: @ankytheapp mention in tweet {}", &tweet_id);
                 let in_reply_to_tweet_id = event["in_reply_to_status_id_str"]
                     .as_str()
                     .filter(|s| !s.is_empty())
@@ -195,7 +195,7 @@ pub async fn webhook_post(
 
 // ── Signature verification ───────────────────────────────────────────────────
 
-/// Forward an @ankydotapp mention to the Hermes bridge for agent processing.
+/// Forward an @ankytheapp mention to the Hermes bridge for agent processing.
 /// Returns true if the bridge accepted it (200 OK), false otherwise.
 /// Bridge is controlled by ANKY_X_USE_BRIDGE env var (default: enabled).
 async fn forward_anky_mention_to_bridge(
@@ -285,7 +285,7 @@ fn rate_limit_reply(wait_secs: u64, tweet_id: &str) -> String {
         ),
         1 => format!(
             "whoa easy. the gpu is literally meditating right now and it would be \
-            rude to interrupt. come back in {wait_str}. or write something: anky.app"
+            rude to interrupt. come back in {wait_str}. or write something: https://poiesis.anky.app"
         ),
         2 => format!(
             "you already pulled me through once. the render gods require {wait_str} between offerings. \
@@ -297,7 +297,7 @@ fn rate_limit_reply(wait_secs: u64, tweet_id: &str) -> String {
         ),
         _ => format!(
             "8 minutes of writing, {wait_str} between images. symmetry. \
-            the universe is trying to tell you something. maybe write it out: anky.app"
+            the universe is trying to tell you something. maybe write it out: https://poiesis.anky.app"
         ),
     }
 }
@@ -932,7 +932,7 @@ pub async fn process_anky_mention(
         };
 
         // 3. Fetch image from the mention tweet or its parent (for vision)
-        //    Try the mention's parent first (the tweet they replied to with @ankydotapp),
+        //    Try the mention's parent first (the tweet they replied to with @ankytheapp),
         //    since that's most likely to have the relevant image.
         let tweet_image_data: Option<(Vec<u8>, String)> = {
             let target_id = in_reply_to_tweet_id.as_deref().unwrap_or(&tweet_id);
@@ -1185,7 +1185,11 @@ pub async fn process_anky_mention(
                 }
             }
             Ok(_) => {
-                let fallback = "🦍".to_string();
+                let fallback = if context_pairs.is_empty() {
+                    "i'm missing the thread here. what do you want me to look at?".to_string()
+                } else {
+                    "i see the thread. say the part you want mirrored, not performed.".to_string()
+                };
                 let reply_id = post_reply(&state, &tweet_id, &fallback).await.ok();
                 let _ = upsert_x_interaction(
                     &state,
@@ -1208,12 +1212,19 @@ pub async fn process_anky_mention(
             }
             Err(e) => {
                 tracing::error!("Claude reply generation failed: {}", e);
-                let fallback =
+                let fallback = if context_pairs.is_empty() {
                     ollama::classify_x_image_mention(&state.config.anthropic_api_key, "", &text)
                         .await
                         .ok()
                         .and_then(|r| r.text_reply)
-                        .unwrap_or_else(|| "🦍".to_string());
+                        .filter(|reply| !reply.trim().is_empty() && reply.trim() != "🦍")
+                        .unwrap_or_else(|| {
+                            "i'm missing the thread here. what do you want me to look at?"
+                                .to_string()
+                        })
+                } else {
+                    "i see the thread. say the part you want mirrored, not performed.".to_string()
+                };
                 let reply_id = post_reply(&state, &tweet_id, &fallback).await.ok();
                 let claude_error = format!("Claude reply generation failed: {}", e);
                 let _ = upsert_x_interaction(
@@ -1289,7 +1300,7 @@ pub async fn process_anky_mention(
 
 async fn send_welcome_dm(state: &AppState, recipient_id: &str) -> anyhow::Result<()> {
     let cfg = &state.config;
-    let msg = "hey! anky is a daily writing practice — you write for 8 unbroken minutes, stream of consciousness, no stopping, no editing.\n\nif you make it to 8 minutes, your words become an anky — a piece of art that reflects what came through you.\n\ncome write: anky.app ✍️";
+    let msg = "hey! anky is a daily writing practice — you write for 8 unbroken minutes, stream of consciousness, no stopping, no editing.\n\nif you make it to 8 minutes, your words become an anky — a piece of art that reflects what came through you.\n\ncome write: https://poiesis.anky.app ✍️";
 
     tracing::info!("Sending welcome DM to user_id={}", recipient_id);
     x_bot::send_dm(

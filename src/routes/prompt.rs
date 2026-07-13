@@ -123,8 +123,10 @@ pub async fn create_prompt_api(
         }
     });
 
-    let url = format!("https://anky.app/prompt/{}", prompt_id);
-    let image_url = format!("https://anky.app/data/images/prompt_{}.png", prompt_id);
+    let url = state.config.public_url(&format!("/prompt/{}", prompt_id));
+    let image_url = state
+        .config
+        .public_url(&format!("/data/images/prompt_{}.png", prompt_id));
     Ok(Json(json!({
         "prompt_id": prompt_id,
         "prompt_text": prompt_text,
@@ -171,7 +173,7 @@ pub async fn create_prompt_quick(
 
     Ok(Json(json!({
         "prompt_id": prompt_id,
-        "url": format!("https://anky.app/write?p={}", prompt_id),
+        "url": state.config.public_url(&format!("/write?p={}", prompt_id)),
         "prompt_text": prompt_text,
     })))
 }
@@ -198,14 +200,14 @@ pub async fn get_prompt_api(
     let image_url = p
         .image_path
         .as_ref()
-        .map(|path| format!("https://anky.app/data/images/{}", path));
+        .map(|path| state.config.public_url(&format!("/data/images/{}", path)));
     let created_by = p.created_by.as_deref().unwrap_or(&creator_username);
     Ok(Json(json!({
         "prompt_id": p.id,
         "prompt_text": p.prompt_text,
         "status": p.status,
         "image_url": image_url,
-        "url": format!("https://anky.app/prompt/{}", p.id),
+        "url": state.config.public_url(&format!("/prompt/{}", p.id)),
         "writers_count": sessions_count,
         "created_at": p.created_at,
         "created_by": created_by,
@@ -243,8 +245,8 @@ pub async fn prompt_page(
     let image_url = prompt
         .image_path
         .as_ref()
-        .map(|p| format!("https://anky.app/data/images/{}", p))
-        .unwrap_or_else(|| "https://anky.app/static/references/anky-1.png".into());
+        .map(|p| state.config.public_url(&format!("/data/images/{}", p)))
+        .unwrap_or_else(|| state.config.public_url("/static/references/anky-1.png"));
 
     // Clean version (no text overlay) for writing session background
     let bg_image_url = prompt
@@ -254,12 +256,12 @@ pub async fn prompt_page(
             let clean = p.replace(".png", "_clean.png");
             let clean_path = std::path::Path::new("data/images").join(&clean);
             if clean_path.exists() {
-                format!("https://anky.app/data/images/{}", clean)
+                state.config.public_url(&format!("/data/images/{}", clean))
             } else {
-                format!("https://anky.app/data/images/{}", p)
+                state.config.public_url(&format!("/data/images/{}", p))
             }
         })
-        .unwrap_or_else(|| "https://anky.app/static/references/anky-1.png".into());
+        .unwrap_or_else(|| state.config.public_url("/static/references/anky-1.png"));
 
     let mut ctx = tera::Context::new();
     ctx.insert("id", &prompt.id);
@@ -380,14 +382,14 @@ pub async fn list_prompts_api(
             let image_url = p
                 .image_path
                 .as_ref()
-                .map(|path| format!("https://anky.app/data/images/{}", path));
+                .map(|path| state.config.public_url(&format!("/data/images/{}", path)));
             let created_by = p.created_by.as_deref().unwrap_or(&p.creator_username);
             json!({
                 "prompt_id": p.id,
                 "prompt_text": p.prompt_text,
                 "image_url": image_url,
                 "writers_count": p.sessions_count,
-                "url": format!("https://anky.app/prompt/{}", p.id),
+                "url": state.config.public_url(&format!("/prompt/{}", p.id)),
                 "created_at": p.created_at,
                 "created_by": created_by,
             })
@@ -417,14 +419,14 @@ pub async fn random_prompt_api(
             let image_url = p
                 .image_path
                 .as_ref()
-                .map(|path| format!("https://anky.app/data/images/{}", path));
+                .map(|path| state.config.public_url(&format!("/data/images/{}", path)));
             let created_by = p.created_by.as_deref().unwrap_or(&p.creator_username);
             Ok(Json(json!({
                 "prompt_id": p.id,
                 "prompt_text": p.prompt_text,
                 "image_url": image_url,
                 "writers_count": p.sessions_count,
-                "url": format!("https://anky.app/prompt/{}", p.id),
+                "url": state.config.public_url(&format!("/prompt/{}", p.id)),
                 "created_at": p.created_at,
                 "created_by": created_by,
             })))

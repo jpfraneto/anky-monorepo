@@ -601,7 +601,8 @@ pub fn two_line_reply_messages(text: &str) -> Vec<crate::models::ChatReplyMessag
 }
 
 /// Quick nudge for very short writings (<10 words).
-/// Uses the user's preferred model if set, otherwise OpenRouter default, then Ollama fallback.
+/// Local-first: use mind/llama.cpp, then local Ollama-compatible fallback.
+/// Paid cloud providers are only reachable if their service-level opt-in guards allow them.
 pub async fn quick_nudge(
     config: &crate::config::Config,
     text: &str,
@@ -625,15 +626,29 @@ pub async fn quick_nudge(
         }
     }
 
-    // Determine which OpenRouter model to use
+    if !config.ollama_base_url.trim().is_empty() {
+        match crate::services::ollama::call_ollama_with_system_timeout(
+            &config.ollama_base_url,
+            &config.ollama_light_model,
+            ANKY_NUDGE_SYSTEM,
+            &user_msg,
+            30,
+        )
+        .await
+        {
+            Ok(r) if !r.trim().is_empty() => return Ok(normalize_two_line_reply(&r)),
+            Ok(_) => tracing::warn!("quick_nudge: local ollama-compatible model returned empty text"),
+            Err(e) => tracing::warn!("quick_nudge: local ollama-compatible model error: {}", e),
+        }
+    }
+
     let or_model = match user_model {
         Some(m) if m != "default" && !m.is_empty() => m.to_string(),
         _ => config.openrouter_light_model.clone(),
     };
 
-    // Try OpenRouter when the key is set
     if !config.openrouter_api_key.is_empty() {
-        tracing::info!(model = %or_model, "quick_nudge: calling openrouter");
+        tracing::warn!(model = %or_model, "quick_nudge: local providers failed; attempting guarded OpenRouter fallback");
         match crate::services::openrouter::call_openrouter(
             &config.openrouter_api_key,
             &or_model,
@@ -644,35 +659,10 @@ pub async fn quick_nudge(
         )
         .await
         {
-            Ok(r) => {
-                tracing::info!("quick_nudge: openrouter response ({} chars)", r.len());
-                return Ok(normalize_two_line_reply(&r));
-            }
-            Err(e) => {
-                tracing::warn!(
-                    "quick_nudge: openrouter failed, falling back to ollama: {}",
-                    e
-                );
-            }
+            Ok(r) => return Ok(normalize_two_line_reply(&r)),
+            Err(e) => tracing::warn!("quick_nudge: guarded OpenRouter fallback unavailable: {}", e),
         }
     }
 
-    // Fallback: Claude Haiku
-    tracing::info!("quick_nudge: falling back to claude haiku");
-    match crate::services::claude::call_haiku_with_system(
-        &config.anthropic_api_key,
-        ANKY_NUDGE_SYSTEM,
-        &user_msg,
-    )
-    .await
-    {
-        Ok(r) => {
-            tracing::info!("quick_nudge: haiku response ({} chars)", r.len());
-            Ok(normalize_two_line_reply(&r))
-        }
-        Err(e) => {
-            tracing::error!("quick_nudge: haiku error: {}", e);
-            Err(e)
-        }
-    }
+    anyhow::bail!("quick_nudge failed: local inference unavailable and cloud fallback disabled")
 }

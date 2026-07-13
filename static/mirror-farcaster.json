@@ -10,9 +10,9 @@
     "iconUrl": "https://mirror.anky.app/icon.png",
     "homeUrl": "https://mirror.anky.app",
     "imageUrl": "https://mirror.anky.app/image.png",
-    "buttonTitle": "get my anky",
-    "splashImageUrl": "https://mirror.anky.app/splash.png",
-    "splashBackgroundColor": "#000000",
+    "buttonTitle": "get my mirror",
+    "splashImageUrl": "https://mirror.anky.app/assets/ui/seal_medallion.png",
+    "splashBackgroundColor": "#120e1c",
     "webhookUrl": "https://mirror.anky.app/api/webhook"
   }
 }

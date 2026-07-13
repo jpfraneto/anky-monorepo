@@ -19,17 +19,16 @@ function createSessionBuilder() {
     keystroke(char) {
       const now = Date.now();
       if (!started) {
-        lines.push(now + " " + char);
+        lines.push(now + " " + (char === " " ? "SPACE" : char));
         lastTime = now;
         started = true;
       } else {
-        const delta = Math.min(now - lastTime, 7999);
-        lines.push(String(delta).padStart(4, "0") + " " + char);
+        const delta = Math.max(0, now - lastTime);
+        lines.push(String(delta) + " " + (char === " " ? "SPACE" : char));
         lastTime = now;
       }
     },
     end() {
-      lines.push("8000");
       return lines.join("\n");
     },
     elapsed() {

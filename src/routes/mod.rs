@@ -7,9 +7,10 @@ pub mod evolve;
 pub mod extension_api;
 pub mod generations;
 pub mod health;
+pub mod hermes;
 pub mod interview;
 pub mod live;
-pub mod mobile_sojourn;
+pub mod mirror;
 pub mod notification;
 pub mod now;
 pub mod pages;
@@ -103,6 +104,26 @@ async fn soul_md() -> ([(axum::http::HeaderName, &'static str); 1], &'static str
     )
 }
 
+async fn readme_md() -> ([(axum::http::HeaderName, &'static str); 1], &'static str) {
+    (
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "text/markdown; charset=utf-8",
+        )],
+        include_str!("../../README.md"),
+    )
+}
+
+async fn hardware_md() -> ([(axum::http::HeaderName, &'static str); 1], &'static str) {
+    (
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "text/markdown; charset=utf-8",
+        )],
+        include_str!("../../HARDWARE.md"),
+    )
+}
+
 async fn terms_md() -> ([(axum::http::HeaderName, &'static str); 1], &'static str) {
     (
         [(
@@ -130,19 +151,6 @@ async fn faq_md() -> ([(axum::http::HeaderName, &'static str); 1], &'static str)
             "text/markdown; charset=utf-8",
         )],
         include_str!("../../FAQ.md"),
-    )
-}
-
-async fn sojourn9_md() -> ([(axum::http::HeaderName, String); 1], String) {
-    let content = tokio::fs::read_to_string("static/sojourn9.md")
-        .await
-        .unwrap_or_else(|_| include_str!("../../static/sojourn9.md").to_string());
-    (
-        [(
-            axum::http::header::CONTENT_TYPE,
-            "text/markdown; charset=utf-8".to_string(),
-        )],
-        content,
     )
 }
 
@@ -773,22 +781,22 @@ async fn anky_skill_bundle() -> ([(axum::http::HeaderName, &'static str); 1], &'
             "text/plain; charset=utf-8",
         )],
         "Anky installable skill bundle\n\n\
-Bundle URL: https://anky.app/agent-skills/anky\n\
-Manifest: https://anky.app/agent-skills/anky/manifest.json\n\
-Entrypoint: https://anky.app/agent-skills/anky/SKILL.md\n\
+Bundle URL: https://poiesis.anky.app/agent-skills/anky\n\
+Manifest: https://poiesis.anky.app/agent-skills/anky/manifest.json\n\
+Entrypoint: https://poiesis.anky.app/agent-skills/anky/SKILL.md\n\
 \n\
 Supporting files:\n\
-- https://anky.app/agent-skills/anky/references/api.md\n\
-- https://anky.app/agent-skills/anky/references/automation.md\n\
-- https://anky.app/agent-skills/anky/references/quality.md\n\
-- https://anky.app/agent-skills/anky/scripts/anky_session.py\n\
-- https://anky.app/agent-skills/anky/agents/openai.yaml\n\
+- https://poiesis.anky.app/agent-skills/anky/references/api.md\n\
+- https://poiesis.anky.app/agent-skills/anky/references/automation.md\n\
+- https://poiesis.anky.app/agent-skills/anky/references/quality.md\n\
+- https://poiesis.anky.app/agent-skills/anky/scripts/anky_session.py\n\
+- https://poiesis.anky.app/agent-skills/anky/agents/openai.yaml\n\
 \n\
 Session replay endpoint:\n\
-- https://anky.app/api/v1/session/{session_id}/events (requires X-API-Key)\n\
-- https://anky.app/api/v1/session/{session_id}/result (requires X-API-Key)\n\
+- https://poiesis.anky.app/api/v1/session/{session_id}/events (requires X-API-Key)\n\
+- https://poiesis.anky.app/api/v1/session/{session_id}/result (requires X-API-Key)\n\
 \n\
-Canonical practice doc: https://anky.app/skills\n",
+Canonical practice doc: https://poiesis.anky.app/skills\n",
     )
 }
 
@@ -808,7 +816,7 @@ pub fn build_router(state: AppState) -> Router {
     // CORS configuration
     let cors = CorsLayer::new()
         .allow_origin([
-            "https://anky.app".parse::<HeaderValue>().unwrap(),
+            "https://poiesis.anky.app".parse::<HeaderValue>().unwrap(),
             "https://www.anky.app".parse::<HeaderValue>().unwrap(),
             "https://pitch.anky.app".parse::<HeaderValue>().unwrap(),
             "https://ankycoin.com".parse::<HeaderValue>().unwrap(),
@@ -833,12 +841,6 @@ pub fn build_router(state: AppState) -> Router {
     let mobile_cors = CorsLayer::new()
         .allow_origin(tower_http::cors::Any)
         .allow_methods([Method::GET, Method::POST, Method::DELETE, Method::OPTIONS])
-        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
-        .allow_credentials(false);
-
-    let mobile_sojourn_cors = CorsLayer::new()
-        .allow_origin(tower_http::cors::Any)
-        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
         .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
         .allow_credentials(false);
 
@@ -903,8 +905,6 @@ pub fn build_router(state: AppState) -> Router {
             state.clone(),
             middleware::api_auth::optional_api_key,
         ));
-
-    let mobile_sojourn_routes = mobile_sojourn::routes().layer(mobile_sojourn_cors);
 
     // Swift / Mobile API routes under /swift/v1/
     let swift_routes = Router::new()
@@ -1086,7 +1086,18 @@ pub fn build_router(state: AppState) -> Router {
         .route("/video-gallery", axum::routing::get(pages::videos_gallery))
         .route("/feed", axum::routing::get(pages::feed_page))
         .route("/help", axum::routing::get(pages::help))
+        .route("/support", axum::routing::get(pages::support))
         .route("/mobile", axum::routing::get(pages::mobile))
+        .route("/poiesis", axum::routing::get(poiesis::poiesis_page))
+        .route("/desktop", axum::routing::get(poiesis::poiesis_page))
+        .route(
+            "/poiesis/stream",
+            axum::routing::get(poiesis::poiesis_stream),
+        )
+        .route(
+            "/api/poiesis/status",
+            axum::routing::get(poiesis::poiesis_status),
+        )
         .route("/newlanding", axum::routing::get(pages::newlanding_page))
         .route("/newlanding/", axum::routing::get(pages::newlanding_page))
         .route("/dca", axum::routing::get(pages::dca_dashboard))
@@ -1327,31 +1338,100 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/api/cost-estimate", axum::routing::get(api::cost_estimate))
         .route("/api/treasury", axum::routing::get(api::treasury_address))
-        .route("/api/mirror", axum::routing::get(api::mirror))
+        .route(
+            "/api/mirror/text",
+            axum::routing::get(mirror::mirror_text).post(mirror::mirror_text_post),
+        )
+        .route(
+            "/api/mirror/search-users",
+            axum::routing::get(mirror::mirror_user_search),
+        )
+        .route("/api/mirror/gift", axum::routing::post(mirror::mirror_gift))
+        .route("/api/mirror/read", axum::routing::post(mirror::mirror_read))
+        // Continuity (ERC-721 MIRROR on Base) — signer + metadata + claim record
+        .route(
+            "/api/mirror/claim-authorization",
+            axum::routing::post(mirror::mirror_claim_authorization),
+        )
+        .route(
+            "/api/mirror/gift-authorization",
+            axum::routing::post(mirror::mirror_gift_authorization),
+        )
+        .route(
+            "/api/mirror/claimed",
+            axum::routing::post(mirror::mirror_claimed),
+        )
+        .route(
+            "/api/mirror/claim-status",
+            axum::routing::get(mirror::mirror_claim_status),
+        )
+        .route(
+            "/api/mirror/metadata/initial/{reflection_id}",
+            axum::routing::get(mirror::mirror_metadata_initial),
+        )
+        .route(
+            "/api/mirror/metadata/final/{reflection_id}",
+            axum::routing::get(mirror::mirror_metadata_final),
+        )
+        .route(
+            "/api/mirror/user",
+            axum::routing::get(mirror::mirror_user_by_fid),
+        )
+        .route(
+            "/api/og/{artifact_id}",
+            axum::routing::get(mirror::mirror_og_image),
+        )
+        .route(
+            "/api/mirror/debug",
+            axum::routing::get(mirror::mirror_debug),
+        )
+        .route(
+            "/api/test/mirror-pipeline",
+            axum::routing::get(mirror::test_mirror_pipeline),
+        )
+        .route(
+            "/api/test/mirror-upload-image",
+            axum::routing::post(mirror::test_mirror_upload_image)
+                .layer(axum::extract::DefaultBodyLimit::max(64 * 1024 * 1024)),
+        )
+        .route(
+            "/api/mirror/summon",
+            axum::routing::post(mirror::mirror_summon),
+        )
+        .route("/api/mirror", axum::routing::get(mirror::mirror))
         .route(
             "/api/mirror/gallery",
-            axum::routing::get(api::mirror_gallery),
+            axum::routing::get(mirror::mirror_gallery),
         )
-        .route("/api/mirror/chat", axum::routing::post(api::mirror_chat))
+        .route("/api/mirror/chat", axum::routing::post(mirror::mirror_chat))
         .route(
             "/api/mirror/solana-mint",
-            axum::routing::post(api::solana_mint_mirror),
+            axum::routing::post(mirror::solana_mint_mirror),
         )
         .route(
             "/api/mirror/raw-mint",
-            axum::routing::post(api::raw_mint_mirror),
+            axum::routing::post(mirror::raw_mint_mirror),
         )
-        .route("/api/mirror/supply", axum::routing::get(api::mirror_supply))
+        .route(
+            "/api/mirror/supply",
+            axum::routing::get(mirror::mirror_supply),
+        )
         .route(
             "/api/mirror/collection-metadata",
-            axum::routing::get(api::mirror_collection_metadata),
+            axum::routing::get(mirror::mirror_collection_metadata),
         )
         .route(
             "/api/mirror/metadata/{id}",
-            axum::routing::get(api::mirror_metadata),
+            axum::routing::get(mirror::mirror_metadata),
         )
-        .route("/image.png", axum::routing::get(api::mirror_latest_image))
-        .route("/splash.png", axum::routing::get(api::mirror_latest_image))
+        .route(
+            "/image.png",
+            axum::routing::get(mirror::mirror_latest_image),
+        )
+        .route(
+            "/splash.png",
+            axum::routing::get(mirror::mirror_latest_image),
+        )
         .route(
             "/api/miniapp/notifications",
             axum::routing::post(api::save_notification_token),
@@ -1528,6 +1608,10 @@ pub fn build_router(state: AppState) -> Router {
             axum::routing::post(api::ankycoin_generate_image),
         )
         .route(
+            "/api/v1/ankycoin/balance",
+            axum::routing::get(api::ankycoin_balance),
+        )
+        .route(
             "/api/v1/ankycoin/latest",
             axum::routing::get(api::ankycoin_latest_image),
         )
@@ -1616,15 +1700,17 @@ pub fn build_router(state: AppState) -> Router {
         .route("/MANIFESTO.md", axum::routing::get(manifesto_md))
         .route("/PROMPT.md", axum::routing::get(prompt_md))
         .route("/SOUL.md", axum::routing::get(soul_md))
+        .route("/README.md", axum::routing::get(readme_md))
+        .route("/readme.md", axum::routing::get(readme_md))
+        .route("/hardware", axum::routing::get(hardware_md))
+        .route("/hardware.md", axum::routing::get(hardware_md))
+        .route("/HARDWARE.md", axum::routing::get(hardware_md))
         .route("/terms-and-conditions", axum::routing::get(terms_md))
         .route("/terms-of-service", axum::routing::get(terms_md))
         .route("/terms-of-service.md", axum::routing::get(terms_md))
         .route("/privacy-policy", axum::routing::get(privacy_md))
         .route("/privacy-policy.md", axum::routing::get(privacy_md))
         .route("/faq.md", axum::routing::get(faq_md))
-        .route("/sojourn9", axum::routing::get(sojourn9_md))
-        .route("/sojourn9.md", axum::routing::get(sojourn9_md))
-        .route("/SOJOURN9.md", axum::routing::get(sojourn9_md))
         .route("/spec.md", axum::routing::get(spec_md))
         .route("/SPEC.md", axum::routing::get(spec_md))
         .route("/protocol", axum::routing::get(protocol_md))
@@ -1766,6 +1852,10 @@ pub fn build_router(state: AppState) -> Router {
             "/dashboard/summaries",
             axum::routing::get(dashboard::dashboard_summaries),
         )
+        .route(
+            "/dashboard/stats",
+            axum::routing::get(dashboard::dashboard_stats),
+        )
         // Apple Universal Links (AASA)
         .route(
             "/.well-known/apple-app-site-association",
@@ -1797,13 +1887,22 @@ pub fn build_router(state: AppState) -> Router {
             "/webhooks/logs/stream",
             axum::routing::get(webhook_x::webhook_logs_stream),
         )
+        // Hermes API (protected by ANKY_HERMES_API_TOKEN)
+        .route("/prompt", axum::routing::post(hermes::prompt))
+        .route("/api/prompt", axum::routing::post(hermes::prompt))
+        .route("/v1/prompt", axum::routing::post(hermes::prompt))
+        .route(
+            "/v1/chat/completions",
+            axum::routing::post(hermes::chat_completions),
+        )
+        .route("/v1/tasks", axum::routing::post(hermes::create_task))
+        .route("/v1/tasks/{task_id}", axum::routing::get(hermes::get_task))
+        .route("/hermes/health", axum::routing::get(hermes::health))
         // Health
         .route("/health", axum::routing::get(health::health_check))
         .route("/api/health", axum::routing::get(health::health_check))
         // Swift / Mobile API
         .merge(swift_routes)
-        // Expo Sojourn 9 mobile API
-        .merge(mobile_sojourn_routes)
         // Extension API (authed)
         .merge(extension_routes)
         // Paid generate API (optional auth)
@@ -1814,8 +1913,18 @@ pub fn build_router(state: AppState) -> Router {
         .merge(media_factory_routes)
         // Static files
         .nest_service("/agent-skills", ServeDir::new("agent-skills"))
-        .nest_service("/devnet/metadata", ServeDir::new("static/devnet/metadata"))
         .nest_service("/static", ServeDir::new("static"))
+        .nest_service("/assets/mirror", ServeDir::new("assets/mirror"))
+        // Mirror miniapp ceremonial assets (frame, seal, envelope, doorway, grain)
+        .nest_service(
+            "/assets/ui",
+            tower::ServiceBuilder::new()
+                .layer(SetResponseHeaderLayer::overriding(
+                    header::CACHE_CONTROL,
+                    HeaderValue::from_static("public, max-age=31536000, immutable"),
+                ))
+                .service(ServeDir::new("public/assets")),
+        )
         .nest_service(
             "/data/images",
             tower::ServiceBuilder::new()

@@ -141,20 +141,20 @@ A writing session is a plain text `.anky` file.
 The first accepted character begins the session.
 The first line stores the absolute Unix epoch millisecond timestamp and the first character.
 Every following line stores the delay since the previous accepted character and the next character.
-The session closes with a terminal `8000` line.
+Completion is determined by accumulated writing time.
 
 Conceptually:
 
 ```text
 {epoch_ms} {character}
-{delta_ms_0000_to_7999} {character}
-{delta_ms_0000_to_7999} {character}
+{delta_ms} {character}
+{delta_ms} {character}
 ...
-8000
 ```
 
 The file is UTF-8 plain text.
-The file is immutable after the terminal `8000` is written.
+The canonical file contains no synthetic terminal marker.
+An anky is complete when accumulated deltas are at least `480000ms`.
 
 No metadata belongs inside the canonical file.
 No reflection belongs inside the canonical file.

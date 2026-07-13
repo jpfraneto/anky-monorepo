@@ -580,7 +580,7 @@ pub fn save_story_image(
     std::fs::create_dir_all(&dir)?;
     std::fs::write(&path, bytes)?;
     Ok(format!(
-        "https://anky.app/data/anky-images/{}/{}.png",
+        "https://poiesis.anky.app/data/anky-images/{}/{}.png",
         cuentacuentos_id, phase_index
     ))
 }

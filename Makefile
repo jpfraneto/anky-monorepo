@@ -2,7 +2,7 @@ CARGO := /home/kithkui/.cargo/bin/cargo
 BINARY := target/release/anky
 PID_FILE := data/.anky.pid
 
-.PHONY: run dev build release stop restart logs clean test-write test-health test-generate db-shell help
+.PHONY: run dev build release stop restart logs clean test-write test-health test-generate db-shell help livestream livestream-stop livestream-status livestream-logs broadcast-os broadcast-os-stop broadcast-os-status broadcast-os-logs broadcast-os-renderer-url broadcast-os-check
 
 # Default target
 help:
@@ -13,6 +13,16 @@ help:
 	@echo "  make stop         - stop running server"
 	@echo "  make restart      - stop + run"
 	@echo "  make logs         - tail server logs"
+	@echo ""
+	@echo "livestream:"
+	@echo "  make livestream   - start voice console + voice.anky.app tunnel"
+	@echo "  make livestream-stop - stop voice console"
+	@echo "  make livestream-status - check voice console"
+	@echo "  make livestream-logs - tail voice console logs"
+	@echo "  make broadcast-os - start Poiesis broadcast event bus + OBS renderer"
+	@echo "  make broadcast-os-status - check broadcast OS"
+	@echo "  make broadcast-os-renderer-url - print OBS renderer URL"
+	@echo "  make broadcast-os-check - syntax check broadcast OS"
 	@echo ""
 	@echo "testing:"
 	@echo "  make test-health  - hit /health endpoint"
@@ -95,6 +105,37 @@ test-generate:
 # Open database shell
 db-shell:
 	sqlite3 data/anky.db
+
+# Livestream voice console: starts local speech engine and exposes it through voice.anky.app
+livestream:
+	@livestream/scripts/livestream.sh start
+
+livestream-stop:
+	@livestream/scripts/livestream.sh stop
+
+livestream-status:
+	@livestream/scripts/livestream.sh status
+
+livestream-logs:
+	@livestream/scripts/livestream.sh logs
+
+broadcast-os:
+	@livestream/scripts/broadcast-os.sh start
+
+broadcast-os-stop:
+	@livestream/scripts/broadcast-os.sh stop
+
+broadcast-os-status:
+	@livestream/scripts/broadcast-os.sh status
+
+broadcast-os-logs:
+	@livestream/scripts/broadcast-os.sh logs
+
+broadcast-os-renderer-url:
+	@livestream/scripts/broadcast-os.sh renderer-url
+
+broadcast-os-check:
+	@cd livestream/broadcast-os && npm run check
 
 # Trigger training manually
 train:

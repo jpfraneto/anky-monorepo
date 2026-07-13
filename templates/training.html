@@ -230,7 +230,7 @@
 
       <h2>runpod one-shot setup</h2>
       <p>On a fresh RunPod terminal (Blackwell-safe torch handled in script):</p>
-      <pre>HF_TOKEN='hf_xxx' ANKY_TOKEN='xxx_optional' ANKY_DATASET_URL='https://huggingface.co/jpfraneto/anky-flux-lora-v2/resolve/main/training-data/final-training-dataset-for-round-two.tar.gz' ANKY_DATASET_MIN_IMAGES=460 TRAIN_NAME='anky_flux_lora_v2' LORA_RANK=32 LORA_ALPHA=16 TRAIN_STEPS=6500 SAVE_EVERY=500 SAMPLE_EVERY=500 bash &lt;(curl -fsSL https://anky.app/static/train_anky_setup.sh)</pre>
+      <pre>HF_TOKEN='hf_xxx' ANKY_TOKEN='xxx_optional' ANKY_DATASET_URL='https://huggingface.co/jpfraneto/anky-flux-lora-v2/resolve/main/training-data/final-training-dataset-for-round-two.tar.gz' ANKY_DATASET_MIN_IMAGES=460 TRAIN_NAME='anky_flux_lora_v2' LORA_RANK=32 LORA_ALPHA=16 TRAIN_STEPS=6500 SAVE_EVERY=500 SAMPLE_EVERY=500 bash &lt;(curl -fsSL https://poiesis.anky.app/static/train_anky_setup.sh)</pre>
       <p>If you omit tokens, script prompts for them interactively.</p>
 
       <h2>post-training one-shot upload (weights + samples)</h2>

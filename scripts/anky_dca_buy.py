@@ -16,8 +16,10 @@ from solders.transaction import Transaction, VersionedTransaction
 from solana.rpc.api import Client
 from solana.rpc.types import TxOpts
 
+CANONICAL_ANKY_BASE_CA = "0x323e74c31915db296B82b032f9665924f31EFba3"
 WSOL_MINT = "So11111111111111111111111111111111111111112"
-DEFAULT_ANKY_MINT = "6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump"
+LEGACY_SOLANA_ANKY_MINT = "6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump"
+DEFAULT_ANKY_MINT = LEGACY_SOLANA_ANKY_MINT
 DEFAULT_DEV_WALLET = "CUJQnwHYzv2ohp4J8NgqveNJWG14Ys4Fbc2mSvgTuwd6"
 QUOTE_URLS = [
     "https://quote-api.jup.ag/v6/quote",
@@ -96,6 +98,13 @@ def main() -> int:
     env_file = os.getenv("ANKY_DCA_ENV", "/home/kithkui/anky/.secrets/anky_dca.env")
     if Path(env_file).exists():
         load_dotenv(env_file)
+
+    if not parse_bool(os.getenv("ANKY_LEGACY_SOLANA_DCA_ENABLED", "false")):
+        log(
+            "Solana DCA is disabled: canonical $ANKY is now on Base "
+            f"({CANONICAL_ANKY_BASE_CA}). Set ANKY_LEGACY_SOLANA_DCA_ENABLED=true only to intentionally run the legacy Solana bot."
+        )
+        return 0
 
     wallet_path = Path(os.getenv("DCA_WALLET_PATH", "/home/kithkui/anky/.secrets/anky_dca_wallet.json"))
     if not wallet_path.exists():

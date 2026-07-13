@@ -71,3 +71,12 @@ static/anky-speech-video.mp4
 static/anky-speech-square.mp4
 static/autonomous/
 tatic*
+.gstack/
+secrets/
+
+# Livestream local/runtime artifacts
+livestream/run/
+livestream/out/
+livestream/transcripts/
+livestream/speech-engine/
+livestream/*.mp4

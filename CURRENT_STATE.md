@@ -1,5 +1,64 @@
 # Anky Backend — Current State
-Last updated: 2026-04-22 (session 21 — Sojourn 9 constitution synced to `/sojourn9.md`)
+Last updated: 2026-07-13 (session 24 — mirror miniapp dev QA fixture + copy cleanup)
+
+## Session 24 (2026-07-13) — Mirror miniapp: dev QA fixture + copy cleanup
+
+### What shipped
+- `templates/mirror_miniapp.html` now preserves `?dev=1&state=...` through `syncUrl()`, so visual QA links no longer erase the requested screen state after reflection load.
+- Added a dev-only mock reflection path for `?dev=1&state=sealed|unsealed|chamber|gift|gallery` when no real `r`/`a` is present. This lets agents review sealed/unsealed/chamber/gift/gallery without waiting on Farcaster, mirror text, gallery, image, or chain APIs. `mock=0` opts back into live API behavior.
+- Added dev mock gallery slides plus an empty-gallery fallback, so gallery layout can be inspected even when `/api/mirror/gallery` is empty/unavailable.
+- Lowercased several miniapp UI labels/status strings to match Anky voice (`mint`, `share`, `gift`, `download`, `summon mirror`, `open anky`, etc.).
+
+### Verification
+- Local browser QA against `python3 -m http.server` verified dev sealed, chamber, gift, and gallery states load without JS console errors.
+- `cargo check` passes (existing warnings only).
+
+## Session 23 (2026-07-05) — Mirror miniapp: lazure visual rebuild + Continuity (ERC-721 on Base)
+
+Mission: evolve `templates/mirror_miniapp.html` to the approved visual direction (`docs/MIRROR_DESIGN_SPEC.md` + `docs/ASSETS_ADDENDUM.md` are law) and integrate the DEPLOYED Continuity contract.
+
+### What shipped
+- **Frontend rewritten in place** (`templates/mirror_miniapp.html`, still a single file served by `middleware/subdomain.rs`): LazureGround (3 veils + grain + vignette, per-screen pigment moods, runtime FPS sentinel drops veil-c→veil-b), CeremonialFrame with the addendum's measured asymmetric insets (NOT 9-sliced), Cormorant Garamond/Inter typography, exhalation motion tokens, `prefers-reduced-motion` crossfades.
+- **State machine**: LANDING (doorway_hero bottom-dissolved) → READING_SIGNAL (rotating seal, 3s min dwell) → SEALED (no frame; real text blurred 6px + 40% glyphs deterministically scrambled from corpus_hash; upward-drag unseal, commit p≥0.55, accessible fallback button) → UNSEALED (parchment, the one light surface; gap line under hairline gold rule; frame materializes at 220px only after the gap line is seen) → SUMMONING/RESULT (one locked 340px frame; 4-stage liturgical reveal; ember failure) → GIFT (envelope asset, on-chain prepaid) → GALLERY (vertical scroll-snap slideshow, canvas-sampled veil tint, pfp satellite) → INVITATION (inline at RESULT bottom). Resumable via `?fid&r[&s]`; reload mid-summon re-enters SUMMONING and polls (summon POST is idempotent).
+- **Continuity integration** (`0x807218979b3d740d56290cea396877d09d5e6d09`, Base mainnet). Contract source is NOT in the repo and is unverified on Sourcify; the interface was recovered from deployed bytecode and typehash preimages were matched on-chain (unit tests pin them): `MirrorClaim(address to,uint256 fid,string initialTokenURI,bytes32 reflectionHash,uint256 deadline)`, `MirrorGift(address sponsor,uint256 sponsorFid,uint256 giftedFid)` (no deadline — contract wins over the spec prompt), domain `Continuity/1/8453`, BASE_PRICE 0.0037 ETH, HOLDER_PRICE half, MAX_SUPPLY 888, mintSigner `0xdBA06B3300962b46CCe46630F53Ab017Bc75CC32`. Frontend reads prices live (`priceFor`/`BASE_PRICE`/`remainingSupply`) via viem (esm.sh) + the miniapp SDK wallet; ABI inline in the template.
+- **Backend** (`src/services/continuity.rs`, new handlers in `src/routes/mirror.rs`): claim-authorization (EIP-712, 403 without read record — read-before-mint enforced cryptographically), gift-authorization, `/api/mirror/claimed` + `/api/mirror/claim-status` (token_id parsed from the mint Transfer log client-side), initial/final metadata JSON, `finalizeMirror` wired into artifact-ready + claim events (manual EIP-1559 per the `swift.rs` pattern), `/api/og/{artifact_id}.png` (og_plate + framed artifact composite, cached in `data/og/`), summon-without-read now 403, `read` flag on `/api/mirror/text`, per-mirror `fc:miniapp` embed injection for `?a=` URLs, manifest splash → seal medallion on `#120e1c` (accountAssociation preserved). Migration 040 (`mirror_claims`).
+- **Assets**: `public/assets/` served at `/assets/ui/` (immutable cache); doorway/underdrawing re-encoded to WebP per addendum. `underdrawing_texture.png` is the addendum's ⚠️ placeholder — used at 35% opacity under blur(8) as prescribed; regeneration still pending.
+
+### Boundaries / not done
+- **`CONTINUITY_MINT_SIGNER_KEY` is not in `.env`** — claim/gift authorization + finalizeMirror answer 503/skip until the mintSigner key (address `0xdBA0…CC32`) is added. No mainnet claim/gift/finalize has been exercised end-to-end (needs the key + a funded wallet in the Warpcast playground).
+- OG image has no Cormorant text overlay (title travels in the cast text; plate + framed artifact only).
+- Old `#website`/ankycoin sections of the template were removed (dead code — never activated).
+
+## Session 22 (2026-07-04) — Mirrors pipeline: engineer the seen-feeling
+
+Mission: reflections must make the reader feel witnessed (swap test), images must be LoRA-grade character-consistent. Verified end-to-end on test fids 16098, 99, 888 — all three reached `ready` artifacts through the new pipeline.
+
+### What shipped (mirror window: `src/routes/mirror.rs`, `src/services/mirror_signal.rs`, `src/services/openai_image.rs`)
+- **Seen-score gate on reflections** (`validate_reflection_seen` in `mirror_signal.rs`): Rust-side heuristics, no LLM. Every section needs a receipt anchor (verbatim word-trigram, content bigram, or number lifted from an actual cast); the gap line must close the document, equal `public_share_line`, and anchor ≥2 distinct receipts; horoscope-vocabulary lint (`HOROSCOPE_BANNED_PHRASES`) and no-praise-without-receipt check. Fail → one re-render with failures fed back → fail loudly. Report stored in `mirror_text_reflections.seen_score_json` and returned under `debug=true`.
+- **Render prompt v4**: receipt density rule with exemplars, gap-as-climax + final line + share line (few-shot: the three closing lines from the 2026-07-04 test runs), private door last-but-one with a woven fragment, "no praise without a receipt" verbatim. Render stage now receives the full selected receipts block. New JSON field `the_gap`.
+- **Signal map v3**: `historical_eras` dropped from the schema (the historical bucket never fills; claims are recent-window only), micro-detail preservation instruction added.
+- **Image prompt = 3 byte-stable sections**: `ANKY_IMAGE_IDENTITY_BLOCK` + LLM-authored scene (Sonnet, grounded in gap/handoff; validated; one re-prompt; deterministic template fallback) + `MIRROR_IMAGE_CONSTRAINT_BLOCK`. 4 camera/lighting recipes (A–D) for LoRA variety. Validator extended: no-text/UI/logo scene tokens, morphology-violation tokens, identity/constraint block presence.
+- **Reference-image generation wired in**: `mirror_summon` now uses `generate_anky_with_references` (OpenAI gpt-image-2 edits endpoint, `assets/mirror/anky_reference.png` as identity anchor) with prompt-only OpenRouter as fallback. Confirmed live (`image_provider='openai'`).
+- **PFP cues v3**: new `prop_echoes` field (wearable/holdable props Anky can carry — tortoiseshell glasses yes, black hair never); morphology invariant stated in the vision prompt; `do_not_copy` now includes hair/skin/body.
+- **On-model check before ready**: `check_anky_on_model` in `openai_image.rs` — **gpt-4o** (not -mini: mini misjudged golden eyes and glyphs-as-text, blocking on-model images) with a 4-item rubric (skin cobalt, purple spirals, golden eyes, no legible text). Off-model → `failed`, retry-eligible. Verdict stored in `on_model_check_json`/`on_model_passed`.
+- **LoRA dataset log** (migration 039): `validator_json`, `scene_family`, `lighting_recipe`, `pose_category`, `prompt_authoring` (llm|template), on-model columns on `mirror_artifacts`; `seen_score_json` on reflections. `GET /api/mirror/debug?reflection_id=X` returns the full generation record.
+- **Kingdom genesis fabric**: the hardcoded 3-line genesis stub replaced by deterministic kingdom-per-fid (fid % 8) with chakra + accent palette (`KINGDOM_ACCENTS`), fed to both LLM stages and the image prompt.
+- **MIRROR_CORE_IDENTITY** in `mirror_signal.rs`: trimmed identity for the mirror pipeline (no bankr paragraph, no hardware talk).
+- **Model bump**: mirror pipeline on `claude-sonnet-5` (`MIRROR_TEXT_MODEL`). `claude-sonnet-4-20250514` was retired by Anthropic and 404s.
+- **Version bumps** (cache invalidation): reflection prompt 3→4, schema 2→3; pfp cues 2→3/1→2; image prompt 2→3; artifact schema 2→3; signal map prompt 2→3.
+
+### Bugs found and fixed along the way
+- **`src/services/claude.rs` response parsing** read only `content[0]` — with adaptive-thinking models (Sonnet 5+) the first block is a thinking block, so every call read as "empty response". Now joins all text blocks. (Outside the mirror window but required for the model bump.)
+- **Migration 038 never applied in prod** and had an ambiguous `fid` in the `mirror_reflection_reads` UPDATE...FROM — fixed (qualified `r.fid`); service was crash-looping on deploy until then.
+- **Reflection upsert id mismatch**: `insert_mirror_text_reflection` is `ON CONFLICT DO UPDATE`; on conflict the row keeps its old id while the handler returned the fresh uuid → "reflection not found" on read/summon. Now resolves the canonical id after upsert.
+- **Artifact state machine hardening**: retry claim clears `image_path` (ready-guard blocked retries after a failed-with-image attempt); ready-guard rejection now marks the artifact failed instead of stranding `generating`; stale `generating` claims (>5 min) reclaimable via `retry:true`.
+- Mirror LLM `max_tokens` raised (12k signal / 16k render / 8k scene) — adaptive thinking spends from the same budget and was truncating JSON.
+
+### Known follow-ups
+- `claude-sonnet-4-20250514` still referenced outside the mirror window (`src/services/claude.rs SONNET_MODEL`, `src/routes/api.rs`, pipelines, `src/config.rs` default) — those paths currently 404 → fall back to Haiku. Bump deliberately.
+- Legacy `GET /api/mirror` pipeline (flux_descriptors + ComfyUI) still exists; miniapp should be on the reflection-first flow only.
+- Pose variety: all 3 test artifacts came back `pose_category=reaching` — watch distribution skew in the generation log as the collection grows.
+- On-model check costs one gpt-4o vision call per artifact; skipped silently if `OPENAI_API_KEY` unset.
 
 ## Session 21 (2026-04-22) — Sojourn 9 constitution sync
 
@@ -37,7 +96,7 @@ Drop a new file `locales/<code>.json` with the same keys as `en.json` and restar
 ### Architecture decisions (2026-04-05)
 - **Everything is Solana.** User identity = Solana wallet. iOS app generates BIP39 mnemonic, derives Ed25519 keypair (m/44'/501'/0'/0'), produces base58 Solana pubkey.
 - **Two NFT collections on devnet:**
-  - **Mirrors** (sojourn membership): 3,456 cap, depth-12 tree `ArmTPWNskwUsiZErvN1HKbqrupeiavkxVgS1ciLRQK6B`, collection `CXYtYYgnXx5Lbn5MmePHSePynjJwGyTSWnzhDBbbn4Dt`. One per user. The gate.
+  - **Mirrors** (sojourn membership): 888 cap, depth-12 tree `ArmTPWNskwUsiZErvN1HKbqrupeiavkxVgS1ciLRQK6B`, collection `CXYtYYgnXx5Lbn5MmePHSePynjJwGyTSWnzhDBbbn4Dt`. One per user. The gate.
   - **Ankys** (per-writing artifacts): depth-10 tree `3SgBFS5gFmeMUNZQqQk1xGsoZAZewXVAiMVkzjeJBSd6`, collection `5AbvPKw84mXhYWNBo3iTCH1Nkpc7EZPHHk4q1ECz4rVW`, 1,024 capacity. Auto-minted at write-time for participants.
 - **Farcaster miniapp now mints.** The miniapp generates a mirror from the user's Farcaster presence, then mints a Mirror cNFT. It's a full onboarding surface.
 - **Per-anky minting is live.** Every real anky (8+ min, 300+ words) written by a sojourn participant auto-mints a cNFT on the Ankys tree. Happens at write-time, not after image generation.

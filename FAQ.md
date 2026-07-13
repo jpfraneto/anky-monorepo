@@ -22,7 +22,7 @@ If you're authenticated (iOS / Farcaster): your writing is encrypted on your dev
 
 ## What's a Mirror?
 
-A Mirror is your seat in the current sojourn — a compressed NFT (cNFT) on Solana that proves you're a participant. There are 3,456 seats per sojourn. One per person.
+A Mirror is your seat in the current sojourn — a compressed NFT (cNFT) on Solana that proves you're a participant. There are 888 seats per sojourn. One per person.
 
 ## What's a sojourn?
 

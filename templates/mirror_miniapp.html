@@ -2,2211 +2,2014 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ANKY Mirror — See What Anky Sees</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>anky mirror</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x1FA9E;</text></svg>">
 
-<!-- Farcaster Frame meta tags -->
-<meta name="fc:frame" content='{"version":"next","imageUrl":"https://mirror.anky.app/image.png","button":{"title":"get my anky","action":{"type":"launch_frame","name":"anky mirror","url":"https://mirror.anky.app","splashImageUrl":"https://mirror.anky.app/splash.png","splashBackgroundColor":"#000000"}}}' />
+<!--FC_EMBED_META-->
+<meta name="fc:miniapp" content='{"version":"1","imageUrl":"https://mirror.anky.app/image.png","button":{"title":"get my mirror","action":{"type":"launch_miniapp","name":"anky mirror","url":"https://mirror.anky.app","splashImageUrl":"https://mirror.anky.app/assets/ui/seal_medallion.png","splashBackgroundColor":"#120e1c"}}}' />
+<!--/FC_EMBED_META-->
 
-<!-- Open Graph -->
-<meta property="og:title" content="$ANKY — Beyond the Cage of Thought" />
-<meta property="og:description" content="The mind is a cage built from other people's words. Anky has been waiting ten thousand years to help you burn it down. Write for 8 minutes. Summon your Anky." />
-<meta property="og:image" content="https://ankycoin.com/image.png" />
-<meta property="og:image:width" content="1024" />
-<meta property="og:image:height" content="1024" />
-<meta property="og:url" content="https://ankycoin.com" />
+<meta property="og:title" content="Before every signal, a mirror." />
+<meta property="og:description" content="Anky reads your public Farcaster signal and seals a reflection. Read it, and a mirror can be summoned." />
+<meta property="og:image" content="https://mirror.anky.app/image.png" />
+<meta property="og:url" content="https://mirror.anky.app" />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="ANKY" />
-
-<!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="$ANKY — Beyond the Cage of Thought" />
-<meta name="twitter:description" content="The mind is a cage built from other people's words. Anky has been waiting ten thousand years to help you burn it down." />
-<meta name="twitter:image" content="https://ankycoin.com/image.png" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;900&family=IM+Fell+English:ital@0;1&family=Righteous&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500&display=swap">
+<link rel="preload" as="image" href="/assets/ui/seal_medallion.png">
+<link rel="preload" as="image" href="/assets/ui/frame_ornate.png">
+
 <style>
-  /* ===== SHARED ===== */
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    background: #04040d;
-    color: #e8e0d0;
-    overflow-x: hidden;
-  }
+/* ============ 1. TOKENS ============ */
+:root {
+  /* ground — the chamber's depth. never pure black. */
+  --ground-0: #120e1c;
+  --ground-1: #1a1428;
+  --ground-2: #221a33;
 
-  /* ===== GATE STYLES (browser, not in Warpcast) ===== */
-  #mirrorGate {
-    display: none;
-    font-family: 'Righteous', sans-serif;
-    color: #fff;
-  }
-  #mirrorGate.active { display: block; }
-  .gate-bg {
-    position: fixed;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    background-image: url('https://anky.app/data/images/ec4eae86-2dd6-4279-9cec-e9fd9f67f214.png');
-  }
-  .gate-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.75);
-  }
-  .gate-content {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-    padding: 2rem;
-    text-align: center;
-  }
-  .gate-title {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: 2.8rem;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    margin-bottom: 1.5rem;
-    background: linear-gradient(135deg, #E8B84B, #3DD6FF);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .gate-desc {
-    font-family: 'IM Fell English', Georgia, serif;
-    font-style: italic;
-    font-size: 1.4rem;
-    line-height: 1.8;
-    max-width: 500px;
-    margin-bottom: 2.5rem;
-    color: rgba(232, 224, 208, 0.8);
-  }
-  .gate-btn {
-    display: inline-block;
-    padding: 1.2rem 3rem;
-    font-family: 'Cinzel', serif;
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: #04040d;
-    background: linear-gradient(135deg, #E8B84B, #d4a23a);
-    border-radius: 6px;
-    transition: transform 0.2s, box-shadow 0.2s;
-  }
-  .gate-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 30px rgba(232, 184, 75, 0.3);
-  }
-  .gate-sub {
-    margin-top: 2rem;
-    font-family: 'IM Fell English', Georgia, serif;
-    font-size: 1.1rem;
-    color: rgba(232, 224, 208, 0.5);
-  }
-  .gate-sub a {
-    color: #3DD6FF;
-    text-decoration: none;
-  }
-  .gate-sub a:hover {
-    text-decoration: underline;
-  }
+  /* warm breath veils */
+  --veil-plum: rgba(110, 58, 85, 0.35);
+  --veil-plum-strong: rgba(110, 58, 85, 0.45);
+  --veil-aubergine: rgba(58, 37, 71, 0.45);
+  --veil-aubergine-dark: rgba(44, 28, 56, 0.5);
+  --veil-violet: rgba(76, 52, 110, 0.30);
 
-  /* ===== MINIAPP STYLES ===== */
-  #miniapp {
-    display: none;
-    font-family: 'Righteous', sans-serif;
-    color: #fff;
-  }
-  #miniapp.active { display: block; }
+  /* underlight veils */
+  --underlight-gold: rgba(201, 164, 92, 0.12);
+  --underlight-peach: rgba(232, 185, 138, 0.10);
+  --underlight-parchment: rgba(233, 217, 184, 0.08);
 
-  #miniapp .bg {
-    position: fixed;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-image: url('https://anky.app/data/images/ec4eae86-2dd6-4279-9cec-e9fd9f67f214.png');
-    transition: opacity 0.6s;
-  }
-  @media (max-width: 768px) {
-    #miniapp .bg {
-      background-image: url('https://anky.app/data/images/0129a4f0-2d32-4c10-80df-fff03e2690fe.png');
-    }
-  }
-  #miniapp .overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.6);
-  }
+  /* text tones */
+  --text-bone: #efe6d3;
+  --text-parchment: #d9c9a8;
+  --text-ash: #9c8fa3;
 
-  #miniapp #landing {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-    padding: 2rem;
-    text-align: center;
-  }
-  #miniapp .tagline {
-    max-width: 600px;
-    font-size: 1rem;
-    line-height: 1.5;
-    margin-top: auto;
-    padding-bottom: 1rem;
-    font-family: 'IM Fell English', Georgia, serif;
-    font-style: italic;
-    color: rgba(232, 224, 208, 0.5);
-    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
-  }
-  @media (max-width: 768px) {
-    #miniapp .tagline { font-size: 0.9rem; }
-  }
-  #miniapp .cta {
-    padding: 1rem 2.4rem;
-    font-size: 0.75rem;
-    font-family: 'Cinzel', serif;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    background: #E8B84B;
-    color: #0a0808;
-    border: none;
-    cursor: pointer;
-    transition: all 0.3s;
-    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
-  }
-  #miniapp .cta:hover {
-    background: #FFD97D;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 40px rgba(232,184,75,0.4);
-  }
-  #miniapp .cta:active { transform: translateY(0); }
+  /* sacred accent — budgeted */
+  --gold: #d4af5f;
+  --gold-bright: #f0cd7a;
+  --gold-dim: rgba(212, 175, 95, 0.4);
 
-  #miniapp .dev-bar {
-    display: none;
-    margin-top: 1.5rem;
-    gap: 0.5rem;
-    align-items: center;
-  }
-  #miniapp .dev-bar.visible { display: flex; }
-  #miniapp .dev-bar input {
-    padding: 0.5rem 1rem;
-    font-size: 1rem;
-    font-family: 'Righteous', sans-serif;
-    border: 2px solid rgba(255,255,255,0.3);
-    border-radius: 999px;
-    background: rgba(0,0,0,0.6);
-    color: #fff;
-    width: 120px;
-    text-align: center;
-  }
-  #miniapp .dev-bar button {
-    padding: 0.5rem 1.2rem;
-    font-size: 0.9rem;
-    font-family: 'Righteous', sans-serif;
-    background: rgba(255,255,255,0.15);
-    color: #fff;
-    border: 2px solid rgba(255,255,255,0.3);
-    border-radius: 999px;
-    cursor: pointer;
-  }
+  /* parchment — unsealed reflection only */
+  --parchment-bg: #e9dcc0;
+  --parchment-ink: #3a2e24;
 
-  #miniapp #loading {
-    display: none;
-    position: relative;
-    z-index: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-    padding: 2rem;
-    text-align: center;
-  }
-  #miniapp #loading.active { display: flex; }
-  #miniapp .loading-msg {
-    font-size: 1.6rem;
-    opacity: 0.8;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
-    transition: opacity 0.3s;
-  }
-  #miniapp .loading-dots {
-    margin-top: 1.5rem;
-    display: flex;
-    gap: 0.5rem;
-    justify-content: center;
-  }
-  #miniapp .loading-dots span {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.5);
-    animation: pulse 1.4s ease-in-out infinite;
-  }
-  #miniapp .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
-  #miniapp .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes pulse {
-    0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
-    40% { opacity: 1; transform: scale(1.2); }
-  }
+  --error-ember: #b0654a;
 
-  #miniapp #result {
-    display: none;
-    position: relative;
-    z-index: 1;
-    min-height: 100vh;
-    padding: 2rem 1.5rem;
-  }
-  #miniapp #result.active { display: block; }
-  #miniapp .result-panels {
-    display: flex;
-    gap: 2rem;
-    max-width: 1000px;
-    margin: 0 auto;
-    align-items: flex-start;
-  }
-  @media (max-width: 768px) {
-    #miniapp .result-panels { flex-direction: column; gap: 1.5rem; }
-  }
-  #miniapp .panel { flex: 1; min-width: 0; }
-  #miniapp .panel-label {
-    font-size: 0.75rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-    opacity: 0.5;
-  }
-  #miniapp .mirror-panel .panel-label { color: rgba(255,255,255,0.4); }
-  #miniapp .anky-panel .panel-label { color: #d4a843; }
-  #miniapp .mirror-text {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 1rem;
-    line-height: 1.7;
-    opacity: 0.7;
-    font-weight: normal;
-  }
-  #miniapp .anky-image {
-    width: 100%;
-    border-radius: 12px;
-    box-shadow: 0 8px 40px rgba(212, 168, 67, 0.2);
-  }
-  #miniapp .gap-line {
-    max-width: 1000px;
-    margin: 2.5rem auto;
-    text-align: center;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 0.95rem;
-    line-height: 1.6;
-    opacity: 0.5;
-  }
-  #miniapp .gap-line a {
-    color: #d4a843;
-    text-decoration: none;
-    border-bottom: 1px solid rgba(212, 168, 67, 0.3);
-    transition: border-color 0.2s;
-  }
-  #miniapp .gap-line a:hover { border-color: #d4a843; }
-  #miniapp .result-actions {
-    max-width: 1000px;
-    margin: 2rem auto;
-    display: flex;
-    justify-content: center;
-    gap: 1rem;
-  }
-  #miniapp .ios-cta {
-    display: inline-block;
-    padding: 1rem 2.4rem;
-    font-size: 0.75rem;
-    font-family: 'Cinzel', serif;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    text-decoration: none;
-    background: #E8B84B;
-    color: #0a0808;
-    border: none;
-    cursor: pointer;
-    transition: all 0.3s;
-    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
-  }
-  #miniapp .ios-cta:hover {
-    background: #FFD97D;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 40px rgba(232,184,75,0.4);
-  }
-  #miniapp .cta-subtext {
-    max-width: 1000px;
-    margin: 1rem auto 0;
-    text-align: center;
-    font-family: 'IM Fell English', Georgia, serif;
-    font-style: italic;
-    font-size: 0.85rem;
-    line-height: 1.6;
-    opacity: 0.5;
-  }
-  #miniapp .cta-headline {
-    max-width: 1000px;
-    margin: 2.5rem auto 0.5rem;
-    text-align: center;
-    font-family: 'Cinzel', serif;
-    font-size: 1rem;
-    letter-spacing: 0.08em;
-    color: #d4a843;
-  }
-  #miniapp .share-btn {
-    padding: 0.8rem 2rem;
-    font-size: 0.7rem;
-    font-family: 'Cinzel', serif;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    background: transparent;
-    color: #3DD6FF;
-    border: 1px solid rgba(61,214,255,0.4);
-    cursor: pointer;
-    transition: all 0.3s;
-  }
-  #miniapp .share-btn:hover:not(:disabled) {
-    background: rgba(61,214,255,0.08);
-    border-color: #3DD6FF;
-    transform: translateY(-2px);
-  }
-  #miniapp .share-btn:disabled {
-    opacity: 0.25;
-    cursor: default;
-  }
+  --font-reflection: 'Cormorant Garamond', 'Cormorant', serif;
+  --font-ui: 'Inter', system-ui, sans-serif;
 
-  #miniapp #error {
-    display: none;
-    position: relative;
-    z-index: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-    padding: 2rem;
-    text-align: center;
-  }
-  #miniapp #error.active { display: flex; }
-  #miniapp .error-msg {
-    font-size: 1.4rem;
-    opacity: 0.7;
-    margin-bottom: 2rem;
-  }
-  #miniapp .debug-json {
-    display: none;
-    max-width: 1000px;
-    margin: 1.5rem auto;
-    padding: 1rem;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 8px;
-    font-family: monospace;
-    font-size: 0.75rem;
-    white-space: pre-wrap;
-    word-break: break-all;
-    opacity: 0.6;
-  }
-  #miniapp .debug-json.visible { display: block; }
+  --space-1: 8px;  --space-2: 16px;  --space-3: 24px;
+  --space-4: 40px; --space-5: 64px;
 
-  /* FID lookup input */
-  #miniapp .fid-lookup {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 1.5rem;
-    align-items: center;
-  }
-  #miniapp .fid-lookup input {
-    padding: 0.6rem 1rem;
-    font-size: 1rem;
-    font-family: 'Righteous', sans-serif;
-    border: 2px solid rgba(255,255,255,0.2);
-    border-radius: 999px;
-    background: rgba(255,255,255,0.08);
-    color: #fff;
-    width: 160px;
-    text-align: center;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  #miniapp .fid-lookup input:focus {
-    border-color: rgba(212, 168, 67, 0.5);
-  }
-  #miniapp .fid-go {
-    padding: 0.6rem 1.5rem;
-    font-size: 0.95rem;
-    font-family: 'Righteous', sans-serif;
-    background: rgba(212, 168, 67, 0.2);
-    color: #d4a843;
-    border: 2px solid rgba(212, 168, 67, 0.3);
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  #miniapp .fid-go:hover { background: rgba(212, 168, 67, 0.35); }
+  --radius-soft: 16px;
+  --radius-organic: 28px;
+  --radius-full: 999px;
 
-  /* Gallery link */
-  #miniapp .gallery-link {
-    margin-top: 1rem;
-    background: none;
-    border: none;
-    color: rgba(255,255,255,0.35);
-    font-family: 'Righteous', sans-serif;
-    font-size: 0.85rem;
-    letter-spacing: 0.1em;
-    cursor: pointer;
-    transition: color 0.2s;
-  }
-  #miniapp .gallery-link:hover { color: rgba(255,255,255,0.6); }
+  --glow-gold: 0 0 24px rgba(212, 175, 95, 0.18);
+  --glow-warm: 0 0 40px rgba(110, 58, 85, 0.25);
 
-  /* PFP overlay on anky image */
-  #miniapp .anky-image-wrapper {
-    position: relative;
-    display: inline-block;
-    width: 100%;
-  }
-  #miniapp .pfp-overlay {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 2px solid rgba(212, 168, 67, 0.6);
-    box-shadow: 0 2px 12px rgba(0,0,0,0.5);
-    object-fit: cover;
-    display: none;
-  }
-  #miniapp .pfp-overlay.visible { display: block; }
+  --ease-exhale: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-veil: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-micro: 300ms;
+  --dur-transition: 700ms;
+  --dur-decode: 1800ms;
+  --dur-reveal-stage: 1400ms;
+  --breath: 6s;
 
-  /* Gallery view */
-  #miniapp #gallery {
-    display: none;
-    position: relative;
-    z-index: 1;
-    min-height: 100vh;
-    padding: 1.5rem;
-  }
-  #miniapp #gallery.active { display: block; }
-  #miniapp .gallery-header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-  }
-  #miniapp .gallery-back {
-    background: none;
-    border: none;
-    color: rgba(255,255,255,0.5);
-    font-family: 'Righteous', sans-serif;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: color 0.2s;
-  }
-  #miniapp .gallery-back:hover { color: #fff; }
-  #miniapp .gallery-title {
-    font-size: 1.2rem;
-    font-weight: normal;
-    opacity: 0.7;
-  }
-  #miniapp .gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 1rem;
-  }
-  @media (max-width: 500px) {
-    #miniapp .gallery-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.75rem;
-    }
-  }
-  #miniapp .gallery-card {
-    position: relative;
-    border-radius: 12px;
-    overflow: hidden;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-    background: rgba(255,255,255,0.03);
-  }
-  #miniapp .gallery-card:hover {
-    transform: scale(1.03);
-    box-shadow: 0 4px 20px rgba(212, 168, 67, 0.15);
-  }
-  #miniapp .gallery-card img.card-anky {
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
-    display: block;
-  }
-  #miniapp .gallery-card .card-info {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 0.6rem 0.7rem;
-    background: linear-gradient(transparent, rgba(0,0,0,0.85));
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  #miniapp .gallery-card .card-pfp {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1.5px solid rgba(212,168,67,0.5);
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-  #miniapp .gallery-card .card-name {
-    font-size: 0.75rem;
-    opacity: 0.8;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  #miniapp .gallery-loading {
-    text-align: center;
-    padding: 2rem;
-    opacity: 0.5;
-    font-size: 1rem;
-  }
+  --frame-max-w: 340px;
+}
 
-  /* Gallery detail view */
-  #miniapp #galleryDetail {
-    display: none;
-    position: relative;
-    z-index: 1;
-    min-height: 100vh;
-    padding: 1.5rem;
-  }
-  #miniapp #galleryDetail.active { display: block; }
-  #miniapp .detail-meta {
-    max-width: 1000px;
-    margin: 1.5rem auto;
-    text-align: center;
-    font-size: 0.85rem;
-    opacity: 0.4;
-  }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--ground-0);
+  color: var(--text-parchment);
+  font-family: var(--font-ui);
+  overflow-x: hidden;
+  min-height: 100dvh;
+}
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+img { max-width: 100%; }
 
-  /* Chat with mirror */
-  #miniapp .mirror-chat {
-    max-width: 1000px;
-    margin: 2rem auto 0;
-    border-top: 1px solid rgba(255,255,255,0.08);
-    padding-top: 1.5rem;
-  }
-  #miniapp .chat-messages {
-    max-height: 300px;
-    overflow-y: auto;
-    margin-bottom: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-  #miniapp .chat-msg {
-    padding: 0.7rem 1rem;
-    border-radius: 12px;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    max-width: 85%;
-  }
-  #miniapp .chat-msg.user {
-    background: rgba(255,255,255,0.08);
-    align-self: flex-end;
-    border-bottom-right-radius: 4px;
-  }
-  #miniapp .chat-msg.anky {
-    background: rgba(212, 168, 67, 0.1);
-    border: 1px solid rgba(212, 168, 67, 0.15);
-    align-self: flex-start;
-    border-bottom-left-radius: 4px;
-  }
-  #miniapp .chat-input-row {
-    display: flex;
-    gap: 0.5rem;
-  }
-  #miniapp .chat-input {
-    flex: 1;
-    padding: 0.7rem 1rem;
-    font-size: 0.95rem;
-    font-family: Georgia, 'Times New Roman', serif;
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 999px;
-    background: rgba(255,255,255,0.05);
-    color: #fff;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  #miniapp .chat-input:focus {
-    border-color: rgba(212, 168, 67, 0.4);
-  }
-  #miniapp .chat-send {
-    padding: 0.7rem 1.5rem;
-    font-family: 'Righteous', sans-serif;
-    font-size: 0.85rem;
-    background: rgba(212, 168, 67, 0.2);
-    color: #d4a843;
-    border: 1px solid rgba(212, 168, 67, 0.3);
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s;
-    white-space: nowrap;
-  }
-  #miniapp .chat-send:hover { background: rgba(212, 168, 67, 0.35); }
-  #miniapp .chat-send:disabled { opacity: 0.4; cursor: default; }
+/* ============ 2. LAZURE GROUND ============ */
+#lazure { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--ground-0); }
+.veil {
+  position: absolute; inset: -30%;
+  border-radius: 50%;
+  filter: blur(60px);
+  will-change: transform;
+  pointer-events: none;
+  transition: opacity 1.4s var(--ease-veil);
+}
+.veil-a {
+  background: radial-gradient(closest-side, var(--veil-aubergine), transparent 70%);
+  animation: drift-a var(--breath) ease-in-out infinite alternate;
+}
+.veil-b {
+  background: radial-gradient(closest-side, var(--veil-plum), transparent 70%);
+  animation: drift-b calc(var(--breath) * 1.4) ease-in-out infinite alternate;
+}
+.veil-c {
+  background: radial-gradient(closest-side, var(--underlight-gold), transparent 65%);
+  animation: drift-c calc(var(--breath) * 1.9) ease-in-out infinite alternate;
+}
+@keyframes drift-a { from { transform: translate(-4%, -2%) scale(1); }
+                     to   { transform: translate(3%, 4%) scale(1.06); } }
+@keyframes drift-b { from { transform: translate(3%, 3%) scale(1.04); }
+                     to   { transform: translate(-4%, -3%) scale(1); } }
+@keyframes drift-c { from { transform: translate(-2%, 4%) scale(1); }
+                     to   { transform: translate(2%, -3%) scale(1.05); } }
+.grain {
+  position: absolute; inset: 0;
+  background: url('/assets/ui/grain_tile.png') repeat;
+  background-size: 512px 512px;
+  opacity: 0.035;
+  pointer-events: none;
+}
+.vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 44%, transparent 52%, rgba(4, 2, 10, 0.55) 100%);
+  pointer-events: none;
+}
 
-  /* Refresh button */
-  #miniapp .refresh-btn {
-    background: none;
-    border: 1px solid rgba(255,255,255,0.15);
-    color: rgba(255,255,255,0.4);
-    font-family: 'Righteous', sans-serif;
-    font-size: 0.8rem;
-    padding: 0.5rem 1.2rem;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: color 0.2s, border-color 0.2s;
-  }
-  #miniapp .refresh-btn:hover { color: rgba(255,255,255,0.7); border-color: rgba(255,255,255,0.3); }
+/* per-screen veil moods */
+body[data-mood="landing"]  .veil-a { background: radial-gradient(closest-side, var(--veil-aubergine), transparent 70%); }
+body[data-mood="landing"]  .veil-b { background: radial-gradient(closest-side, var(--veil-plum), transparent 70%); }
+body[data-mood="landing"]  .veil-c { background: radial-gradient(closest-side at 50% 32%, var(--underlight-gold), transparent 65%); }
+body[data-mood="reading"]  { --breath: 4.2s; }
+body[data-mood="reading"]  .veil-a { background: radial-gradient(closest-side, var(--veil-violet), transparent 70%); }
+body[data-mood="reading"]  .veil-b { background: radial-gradient(closest-side, var(--veil-plum-strong), transparent 70%); }
+body[data-mood="reading"]  .veil-c { background: radial-gradient(closest-side, var(--underlight-peach), transparent 65%); }
+body[data-mood="sealed"]   .veil-a { background: radial-gradient(closest-side, var(--veil-aubergine-dark), transparent 70%); }
+body[data-mood="sealed"]   .veil-b { background: radial-gradient(closest-side, var(--veil-violet), transparent 70%); }
+body[data-mood="sealed"]   .veil-c { opacity: 0; }
+body[data-mood="unsealed"] .veil-a { background: radial-gradient(closest-side, var(--veil-aubergine), transparent 70%); }
+body[data-mood="unsealed"] .veil-b { background: radial-gradient(closest-side, var(--veil-plum), transparent 70%); }
+body[data-mood="unsealed"] .veil-c { background: radial-gradient(closest-side at 50% 88%, var(--underlight-parchment), transparent 65%); }
+body[data-mood="chamber"]  .veil-a { background: radial-gradient(closest-side, var(--veil-plum), transparent 70%); }
+body[data-mood="chamber"]  .veil-b { background: radial-gradient(closest-side, var(--veil-violet), transparent 70%); }
+body[data-mood="chamber"]  .veil-c { background: radial-gradient(closest-side at 50% 30%, var(--underlight-gold), transparent 60%); }
 
-  /* ===== WEBSITE STYLES ===== */
-  :root {
-    --blue: #3DD6FF;
-    --gold: #E8B84B;
-    --gold-light: #FFD97D;
-    --purple: #6B21A8;
-    --purple-deep: #1a0a2e;
-    --bg: #04040d;
-    --text: #e8e0d0;
-    --text-dim: #8a7f6e;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .veil { animation: none !important; }
+}
 
-  #website {
-    display: none;
-    font-family: 'IM Fell English', Georgia, serif;
-  }
-  #website.active { display: block; }
+/* ============ SCREENS ============ */
+#app { position: relative; z-index: 1; min-height: 100dvh; }
+.screen {
+  display: none;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 424px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+}
+.screen.active { display: block; animation: screen-in var(--dur-transition) var(--ease-exhale); }
+.screen.leaving { animation: screen-out 250ms var(--ease-veil) forwards; }
+@keyframes screen-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes screen-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .screen.active { animation-duration: var(--dur-transition); }
+}
 
-  #cosmos {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-  }
+/* shared type */
+.h-screen {
+  font-family: var(--font-reflection);
+  font-size: 24px; font-weight: 600; line-height: 1.25;
+  color: var(--text-bone);
+}
+.t-ash { font-family: var(--font-ui); font-size: 13px; font-weight: 400; line-height: 1.4; letter-spacing: 0.02em; color: var(--text-ash); }
+.t-meta { font-family: var(--font-ui); font-size: 12px; font-weight: 400; line-height: 1.4; letter-spacing: 0.03em; color: var(--text-ash); }
 
-  #website nav {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    z-index: 100;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1.5rem 4rem;
-    background: linear-gradient(to bottom, rgba(4,4,13,0.9), transparent);
-  }
-  .nav-logo {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: 1.4rem;
-    font-weight: 900;
-    color: var(--gold);
-    letter-spacing: 0.15em;
-    text-shadow: 0 0 30px rgba(232,184,75,0.6);
-  }
-  .nav-links {
-    display: flex;
-    gap: 3rem;
-    list-style: none;
-  }
-  .nav-links a {
-    font-family: 'Cinzel', serif;
-    font-size: 0.7rem;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    text-decoration: none;
-    transition: color 0.3s;
-  }
-  .nav-links a:hover { color: var(--gold); }
+/* pill CTA — the one gold interactive per screen */
+.cta-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 12px 30px;
+  font-family: var(--font-ui); font-size: 15px; font-weight: 500; letter-spacing: 0.02em; line-height: 1;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-full);
+  background: rgba(18, 14, 28, 0.55);
+  transition: box-shadow var(--dur-micro) var(--ease-exhale), transform var(--dur-micro) var(--ease-exhale), opacity var(--dur-micro);
+}
+.cta-pill:active { transform: scale(0.985); }
+.cta-pill:disabled { opacity: 0.35; }
+.cta-quiet {
+  font-family: var(--font-ui); font-size: 13px; letter-spacing: 0.02em;
+  color: var(--text-ash);
+  padding: 10px 14px;
+}
+.status-ember { color: var(--error-ember); font-family: var(--font-ui); font-size: 13px; line-height: 1.5; }
 
-  /* HERO */
-  #hero {
-    position: relative;
-    z-index: 1;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 0 2rem;
-    overflow: hidden;
-  }
+/* ============ CEREMONIAL FRAME (addendum geometry) ============ */
+.cframe {
+  position: relative;
+  aspect-ratio: 1122 / 1402;
+  width: min(var(--frame-max-w), calc(100vw - 84px));
+  margin: 0 auto;
+}
+.cframe > .artifact {
+  position: absolute;
+  left: 11.7%; right: 8.4%; top: 6.5%; bottom: 8.9%;
+  overflow: hidden;
+  background: var(--ground-0);
+}
+.cframe > .artifact img.art-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: cover;
+}
+.cframe > img.frame-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+.cframe.small { width: 220px; }
+.cframe.gallery-size { width: min(300px, calc(100vw - 84px)); }
 
-  .hero-glow {
-    position: absolute;
-    width: 600px;
-    height: 600px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(61,214,255,0.08) 0%, rgba(107,33,168,0.12) 40%, transparent 70%);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    animation: pulse-glow 4s ease-in-out infinite;
-  }
-  @keyframes pulse-glow {
-    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.7; }
-    50% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
-  }
+/* ============ 4.1 LANDING ============ */
+#landing { display: none; padding-top: 0; }
+#landing.active { display: flex; flex-direction: column; align-items: center; }
+.doorway-wrap {
+  width: 100vw; max-width: 424px;
+  height: 58dvh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, black 58%, transparent 99%);
+  mask-image: linear-gradient(to bottom, black 58%, transparent 99%);
+}
+.doorway-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.landing-copy { text-align: center; margin-top: -3dvh; }
+.landing-copy h1 { font-family: var(--font-reflection); font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--text-bone); }
+#landing .cta-pill { margin-top: var(--space-4); }
+.dev-fid { display: none; margin-top: var(--space-3); gap: 8px; align-items: center; }
+.dev-fid.on { display: flex; }
+.dev-fid input {
+  width: 110px; padding: 8px 12px; text-align: center;
+  font-family: var(--font-ui); font-size: 13px;
+  color: var(--text-parchment);
+  background: var(--ground-1); border: 1px solid rgba(212,175,95,0.15); border-radius: var(--radius-full);
+  outline: none;
+}
 
-  /* ANKY IMAGE — replaces SVG character */
-  .anky-hero-image {
-    position: relative;
-    width: 320px;
-    height: 380px;
-    margin-bottom: 2.5rem;
-    animation: float 6s ease-in-out infinite;
-    filter: drop-shadow(0 0 30px rgba(61,214,255,0.4)) drop-shadow(0 0 60px rgba(107,33,168,0.3));
-    object-fit: cover;
-    border-radius: 16px;
-  }
-  .anky-hero-image.desktop {
-    display: block;
-  }
-  .anky-hero-image.mobile {
-    display: none;
-  }
-  @media (max-width: 768px) {
-    .anky-hero-image.desktop { display: none; }
-    .anky-hero-image.mobile { display: block; width: 260px; height: 340px; }
-  }
+/* ============ 4.2 READING_SIGNAL ============ */
+#reading.active { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); }
+.sigil {
+  width: 64px; height: 64px;
+  animation: sigil-turn var(--breath) linear infinite;
+}
+@keyframes sigil-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sigil { animation: none; } }
+#readingStatus { transition: opacity 600ms var(--ease-veil); text-align: center; }
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0px) rotate(-1deg); }
-    50% { transform: translateY(-18px) rotate(1deg); }
-  }
+/* ============ 4.3 SEALED ============ */
+#sealed.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sealed-head { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.sealed-head img { width: 48px; height: 48px; }
+.sealed-head .line { font-family: var(--font-reflection); font-size: 24px; font-weight: 600; color: var(--text-bone); text-align: center; }
+.sealed-panel {
+  position: relative;
+  width: 100%;
+  max-height: 46dvh;
+  border-radius: var(--radius-organic);
+  background: var(--ground-1);
+  padding: 26px 22px 34px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
+}
+.sealed-text {
+  font-family: var(--font-reflection);
+  font-size: 18px; font-weight: 500; line-height: 1.6;
+  color: #b3a5ba;
+  filter: blur(6px);
+  transition: color 900ms var(--ease-exhale);
+}
+.sealed-text .sline { display: block; margin-bottom: 0.4em; }
+.sealed-text.clear { filter: blur(0); transition: filter 900ms var(--ease-exhale), color 900ms var(--ease-exhale); color: var(--text-parchment); }
+.sealed-veil {
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(closest-side at 40% 30%, var(--veil-aubergine), transparent 75%),
+    radial-gradient(closest-side at 65% 70%, var(--veil-violet), transparent 75%),
+    linear-gradient(rgba(18,14,28,0.55), rgba(18,14,28,0.72));
+  animation: drift-b calc(var(--breath) * 1.3) ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.sealed-veil.lift { transition: transform 900ms var(--ease-exhale), opacity 900ms var(--ease-exhale); transform: translateY(-34%); opacity: 0; }
+.sealed-underlight {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
+  background: linear-gradient(to top, rgba(232, 185, 138, 0.22), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.sealed-wait { margin-top: var(--space-2); text-align: center; }
+.sealed-hint {
+  margin-top: var(--space-4);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--gold-dim);
+  font-family: var(--font-ui); font-size: 13px; letter-spacing: 0.02em;
+}
+.sealed-hint svg { animation: hint-breathe var(--breath) ease-in-out infinite; }
+@keyframes hint-breathe { 0%,100% { transform: translateY(3px); opacity: .55; } 50% { transform: translateY(-3px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sealed-hint svg, .sealed-veil { animation: none; } }
+#unsealFallback { display: none; margin-top: var(--space-2); color: var(--text-ash); text-decoration: underline; text-underline-offset: 4px; }
+#unsealFallback.on { display: inline-block; }
 
-  .hero-eyebrow {
-    font-family: 'Cinzel', serif;
-    font-size: 0.65rem;
-    letter-spacing: 0.4em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1.2rem;
-    opacity: 0;
-    animation: fade-up 1s 0.5s forwards;
-  }
-  .hero-title {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: clamp(3.5rem, 8vw, 7rem);
-    font-weight: 900;
-    color: #fff;
-    line-height: 0.95;
-    text-shadow: 0 0 80px rgba(61,214,255,0.3), 0 0 20px rgba(232,184,75,0.2);
-    letter-spacing: -0.02em;
-    opacity: 0;
-    animation: fade-up 1s 0.7s forwards;
-  }
-  .hero-title span {
-    color: var(--blue);
-    display: block;
-    font-size: 0.7em;
-  }
-  .hero-tagline {
-    font-style: italic;
-    font-size: clamp(1rem, 2vw, 1.35rem);
-    color: var(--text-dim);
-    margin-top: 1.5rem;
-    max-width: 520px;
-    line-height: 1.6;
-    opacity: 0;
-    animation: fade-up 1s 0.9s forwards;
-  }
-  .hero-cta-group {
-    display: flex;
-    gap: 1.2rem;
-    margin-top: 2.8rem;
-    opacity: 0;
-    animation: fade-up 1s 1.1s forwards;
-  }
-  .btn-primary {
-    font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    padding: 1rem 2.4rem;
-    background: var(--gold);
-    color: #0a0808;
-    border: none;
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.3s;
-    font-weight: 600;
-    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
-  }
-  .btn-primary:hover {
-    background: var(--gold-light);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 40px rgba(232,184,75,0.4);
-  }
-  .btn-secondary {
-    font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    padding: 1rem 2.4rem;
-    background: transparent;
-    color: var(--blue);
-    border: 1px solid rgba(61,214,255,0.4);
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.3s;
-  }
-  .btn-secondary:hover {
-    background: rgba(61,214,255,0.08);
-    border-color: var(--blue);
-    transform: translateY(-2px);
-  }
-  .scroll-hint {
-    position: absolute;
-    bottom: 2.5rem;
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: 'Cinzel', serif;
-    font-size: 0.6rem;
-    letter-spacing: 0.35em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    opacity: 0;
-    animation: fade-up 1s 1.5s forwards;
-  }
-  .scroll-hint::after {
-    content: '';
-    width: 1px;
-    height: 40px;
-    background: linear-gradient(to bottom, var(--gold), transparent);
-    animation: scroll-line 1.5s ease-in-out infinite;
-  }
-  @keyframes scroll-line {
-    0% { opacity: 0; transform: scaleY(0); transform-origin: top; }
-    50% { opacity: 1; transform: scaleY(1); transform-origin: top; }
-    100% { opacity: 0; transform: scaleY(1); transform-origin: bottom; }
-  }
-  @keyframes fade-up {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+/* ============ 4.4 UNSEALED ============ */
+#unsealed.active { display: block; }
+.parchment {
+  width: 100%;
+  border-radius: var(--radius-organic);
+  background: var(--parchment-bg);
+  color: var(--parchment-ink);
+  padding: 34px 26px 10px;
+  margin-top: var(--space-3);
+}
+.parchment .r-title {
+  font-family: var(--font-reflection);
+  font-size: 28px; font-weight: 600; line-height: 1.2;
+  margin-bottom: var(--space-2);
+}
+.parchment .r-thesis {
+  font-family: var(--font-reflection);
+  font-size: 19px; font-weight: 500; line-height: 1.65; letter-spacing: 0.01em;
+  margin-bottom: var(--space-3);
+}
+.parchment h3 {
+  font-family: var(--font-reflection);
+  font-size: 20px; font-weight: 600; line-height: 1.25;
+  margin: var(--space-3) 0 var(--space-1);
+}
+.parchment p {
+  font-family: var(--font-reflection);
+  font-size: 19px; font-weight: 500; line-height: 1.65; letter-spacing: 0.01em;
+}
+.gap-line-wrap { padding: var(--space-3) 0; margin-top: var(--space-2); }
+.gap-rule { height: 1px; background: rgba(154, 116, 48, 0.5); margin-bottom: 24px; }
+.gap-line {
+  font-family: var(--font-reflection);
+  font-style: italic;
+  font-size: 21px; font-weight: 500; line-height: 1.55;
+  padding: 0 24px 24px;
+  text-align: left;
+}
+.summon-zone {
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-transition) var(--ease-exhale);
+  margin-top: var(--space-4);
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-3);
+}
+.summon-zone.revealed { opacity: 1; pointer-events: auto; }
+#readRetry { display: none; }
+#readRetry.on { display: block; }
 
-  /* DIVIDER */
-  .rune-divider {
-    position: relative;
-    z-index: 1;
-    text-align: center;
-    padding: 4rem 0 2rem;
-    font-family: 'Cinzel', serif;
-    font-size: 0.8rem;
-    letter-spacing: 0.6em;
-    color: rgba(232,184,75,0.3);
-  }
-  .glyph-row {
-    display: flex;
-    justify-content: center;
-    gap: 1.5rem;
-    opacity: 0.25;
-    margin: 1rem 0;
-  }
-  .glyph {
-    width: 4px;
-    height: 4px;
-    background: var(--gold);
-    border-radius: 50%;
-    animation: glyph-pulse 3s ease-in-out infinite;
-  }
-  .glyph:nth-child(2) { animation-delay: 0.4s; background: var(--blue); }
-  .glyph:nth-child(3) { animation-delay: 0.8s; }
-  .glyph:nth-child(4) { animation-delay: 1.2s; background: var(--blue); }
-  .glyph:nth-child(5) { animation-delay: 1.6s; }
-  @keyframes glyph-pulse {
-    0%, 100% { opacity: 0.3; transform: scale(1); }
-    50% { opacity: 1; transform: scale(1.5); }
-  }
+/* persistent app bridge — visible only once someone is inside the mirror */
+.bottom-cta {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(120%);
+  z-index: 12;
+  width: min(392px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border: 1px solid rgba(212, 175, 95, 0.14);
+  border-radius: 24px;
+  background: rgba(18, 14, 28, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-exhale), transform var(--dur-micro) var(--ease-exhale);
+}
+.bottom-cta.on { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.bottom-cta button {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-bone);
+  padding: 8px 4px;
+}
+.bottom-cta .bottom-gift {
+  display: none;
+  color: var(--text-ash);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 12px;
+}
+.bottom-cta .bottom-gift.on { display: inline-block; }
 
-  /* LORE */
-  #lore {
-    position: relative;
-    z-index: 1;
-    padding: 6rem 2rem;
-    max-width: 900px;
-    margin: 0 auto;
-    text-align: center;
-  }
-  .section-label {
-    font-family: 'Cinzel', serif;
-    font-size: 0.6rem;
-    letter-spacing: 0.5em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1.5rem;
-    opacity: 0.8;
-  }
-  .lore-title {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: clamp(1.8rem, 4vw, 3rem);
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 3rem;
-    line-height: 1.2;
-  }
-  .lore-body {
-    font-size: clamp(1rem, 1.5vw, 1.2rem);
-    line-height: 1.9;
-    color: #b5ab98;
-    font-style: italic;
-  }
-  .lore-body p + p { margin-top: 1.8rem; }
-  .lore-body strong {
-    color: var(--blue);
-    font-style: normal;
-    font-weight: normal;
-  }
+/* ============ 4.5 + 4.6 CHAMBER (summoning + result — one locked frame) ============ */
+#chamber.active { display: block; }
+#chamber .cframe { margin-top: var(--space-3); }
+/* reveal stage layers inside .artifact */
+.st-under {
+  position: absolute; inset: 0;
+  background: url('/assets/ui/underdrawing_texture.webp') center / cover;
+  opacity: 0;
+  filter: blur(8px);
+  transition: opacity var(--dur-reveal-stage) var(--ease-exhale);
+}
+.st-under.on { opacity: 0.35; animation: under-breathe var(--breath) ease-in-out infinite alternate; }
+@keyframes under-breathe { from { transform: scale(1); } to { transform: scale(1.045); } }
+.st-wash { position: absolute; inset: -25%; opacity: 0; transition: opacity var(--dur-reveal-stage) var(--ease-exhale); pointer-events: none; }
+.st-wash.on { opacity: 1; }
+.st-wash .w1, .st-wash .w2 { position: absolute; inset: 0; border-radius: 50%; filter: blur(30px); will-change: transform; }
+.st-wash .w1 { background: radial-gradient(closest-side at 35% 40%, var(--veil-plum-strong), transparent 70%); animation: wash-1 calc(var(--breath) * 0.9) ease-in-out infinite alternate; }
+.st-wash .w2 { background: radial-gradient(closest-side at 65% 60%, var(--veil-violet), transparent 70%); animation: wash-2 calc(var(--breath) * 1.25) ease-in-out infinite alternate; }
+@keyframes wash-1 { from { transform: translate(-12%, -8%); } to { transform: translate(10%, 12%); } }
+@keyframes wash-2 { from { transform: translate(10%, 8%); } to { transform: translate(-12%, -10%); } }
+.st-wash.still .w1, .st-wash.still .w2 { animation-play-state: paused; }
+.art-img { opacity: 0; filter: blur(24px); transition: opacity var(--dur-reveal-stage) var(--ease-exhale), filter var(--dur-reveal-stage) var(--ease-exhale); }
+.art-img.in { opacity: 1; filter: blur(0); }
+.st-eyes {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 22% at 50% 36%, rgba(240, 205, 122, 0.55), transparent 70%);
+}
+.st-eyes.pulse { animation: eyes-pulse 400ms var(--ease-exhale); }
+@keyframes eyes-pulse { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .st-under.on, .st-wash .w1, .st-wash .w2 { animation: none; }
+  .st-eyes.pulse { animation: none; opacity: 0; }
+}
+#summonState { margin-top: var(--space-3); text-align: center; min-height: 20px; }
 
-  /* PILLARS */
-  #pillars {
-    position: relative;
-    z-index: 1;
-    padding: 6rem 2rem;
-    max-width: 1100px;
-    margin: 0 auto;
-  }
-  .pillars-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2px;
-    margin-top: 3rem;
-  }
-  .pillar {
-    padding: 3rem 2.5rem;
-    background: rgba(255,255,255,0.02);
-    border: 1px solid rgba(232,184,75,0.08);
-    transition: all 0.4s;
-    position: relative;
-    overflow: hidden;
-  }
-  .pillar::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 1px;
-    background: linear-gradient(to right, transparent, var(--gold), transparent);
-    opacity: 0;
-    transition: opacity 0.4s;
-  }
-  .pillar:hover {
-    background: rgba(61,214,255,0.03);
-    border-color: rgba(61,214,255,0.15);
-  }
-  .pillar:hover::before { opacity: 1; }
-  .pillar-num {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: 2.5rem;
-    font-weight: 900;
-    color: rgba(232,184,75,0.15);
-    line-height: 1;
-    margin-bottom: 1rem;
-  }
-  .pillar-title {
-    font-family: 'Cinzel', serif;
-    font-size: 0.85rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--text);
-    margin-bottom: 1rem;
-  }
-  .pillar-text {
-    font-size: 0.95rem;
-    line-height: 1.75;
-    color: var(--text-dim);
-    font-style: italic;
-  }
+/* result body below the frame */
+#resultBody { opacity: 0; transition: opacity var(--dur-transition) var(--ease-exhale); }
+#resultBody.on { opacity: 1; }
+#resultTitle {
+  font-family: var(--font-reflection);
+  font-size: 28px; font-weight: 600; line-height: 1.2; color: var(--text-bone);
+  margin: var(--space-4) 0 var(--space-2);
+  text-align: center;
+}
+.result-reflection {
+  font-family: var(--font-reflection);
+  font-size: 19px; font-weight: 500; line-height: 1.65; letter-spacing: 0.01em;
+  color: var(--text-parchment);
+  overflow: hidden;
+  position: relative;
+}
+.result-reflection.folded { max-height: 190px; }
+.result-reflection.folded::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 70px;
+  background: linear-gradient(transparent, var(--ground-0));
+}
+.result-reflection p { margin-bottom: 0.7em; }
+.result-reflection .rr-gap { font-style: italic; }
+#readAgain { display: block; margin: 6px auto 0; color: var(--gold-dim); font-family: var(--font-ui); font-size: 13px; letter-spacing: 0.02em; }
+.action-row {
+  display: flex; justify-content: center; gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.action {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  color: var(--text-ash);
+  font-family: var(--font-ui); font-size: 12px; letter-spacing: 0.03em;
+  min-width: 56px;
+  transition: opacity var(--dur-micro);
+}
+.action svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.action.primary { color: var(--gold); }
+.action:disabled { opacity: 0.3; }
+#mintZone { margin-top: var(--space-3); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#supplyLine { margin-top: 2px; }
+.gold-dim-line { color: var(--gold-dim); font-family: var(--font-ui); font-size: 12px; letter-spacing: 0.03em; }
+#stillForming { display: none; }
+#stillForming.on { display: block; }
+.wild-link { display: block; margin: var(--space-4) auto 0; color: var(--text-ash); font-family: var(--font-ui); font-size: 13px; letter-spacing: 0.02em; text-decoration: underline; text-underline-offset: 4px; text-align: center; }
 
-  /* COIN */
-  #coin {
-    position: relative;
-    z-index: 1;
-    padding: 8rem 2rem;
-    text-align: center;
-  }
-  .coin-container {
-    position: relative;
-    display: inline-block;
-    margin: 3rem auto;
-  }
-  .coin-ring {
-    width: 200px;
-    height: 200px;
-    border-radius: 50%;
-    border: 2px solid rgba(232,184,75,0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    margin: 0 auto;
-    animation: spin-ring 20s linear infinite;
-    box-shadow: 0 0 60px rgba(232,184,75,0.15), inset 0 0 40px rgba(61,214,255,0.05);
-  }
-  @keyframes spin-ring {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  .coin-inner {
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #2a1a6e, #0a0a20);
-    border: 1px solid rgba(61,214,255,0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: spin-ring 20s linear infinite reverse;
-    position: relative;
-  }
-  .coin-symbol {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: 2.5rem;
-    font-weight: 900;
-    color: var(--gold);
-    text-shadow: 0 0 20px rgba(232,184,75,0.8);
-  }
-  .coin-orbit-dot {
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--blue);
-    box-shadow: 0 0 12px var(--blue);
-  }
-  .coin-stats {
-    display: flex;
-    justify-content: center;
-    gap: 5rem;
-    margin-top: 4rem;
-  }
-  .stat { text-align: center; }
-  .stat-label {
-    font-family: 'Cinzel', serif;
-    font-size: 0.6rem;
-    letter-spacing: 0.4em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    margin-bottom: 0.5rem;
-  }
-  .stat-value {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: 1.4rem;
-    color: var(--gold);
-  }
+/* ============ 4.9 INVITATION (inline at result bottom) ============ */
+#invitation { margin-top: var(--space-5); opacity: 0; transition: opacity 1200ms var(--ease-exhale); text-align: center; }
+#invitation.on { opacity: 1; }
+.invite-door {
+  width: 200px; height: 200px; margin: 0 auto;
+  overflow: hidden; border-radius: var(--radius-organic);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 42%, black 52%, transparent 78%);
+  mask-image: radial-gradient(ellipse at 50% 42%, black 52%, transparent 78%);
+}
+.invite-door img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+#invitation h2 { font-family: var(--font-reflection); font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--text-bone); margin-top: var(--space-2); }
+#invitation .t-ash { margin-top: var(--space-1); }
+.cta-invite {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 12px 30px; margin-top: var(--space-3);
+  font-family: var(--font-ui); font-size: 15px; font-weight: 500; letter-spacing: 0.02em;
+  color: var(--ground-0);
+  background: var(--gold-dim);
+  border-radius: var(--radius-full);
+}
+#inviteLater { display: block; margin: var(--space-2) auto 0; }
 
-  /* GENERATOR */
-  #generator {
-    position: relative;
-    z-index: 1;
-    padding: 6rem 2rem;
-    max-width: 700px;
-    margin: 0 auto;
-    text-align: center;
-  }
-  .gen-input-wrap {
-    margin-top: 2.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-    align-items: center;
-  }
-  .gen-prompt {
-    width: 100%;
-    padding: 1rem 1.4rem;
-    font-family: 'IM Fell English', Georgia, serif;
-    font-size: 1.05rem;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(232,184,75,0.2);
-    border-radius: 6px;
-    color: var(--text);
-    outline: none;
-    transition: border-color 0.3s;
-    resize: none;
-  }
-  .gen-prompt::placeholder { color: var(--text-dim); opacity: 0.6; }
-  .gen-prompt:focus { border-color: var(--gold); }
-  .gen-controls {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .aspect-group {
-    display: flex;
-    gap: 0;
-    border: 1px solid rgba(232,184,75,0.25);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-  .aspect-btn {
-    font-family: 'Cinzel', serif;
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    padding: 0.6rem 1.2rem;
-    background: transparent;
-    color: var(--text-dim);
-    border: none;
-    border-right: 1px solid rgba(232,184,75,0.15);
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .aspect-btn:last-child { border-right: none; }
-  .aspect-btn.selected {
-    background: rgba(232,184,75,0.15);
-    color: var(--gold);
-  }
-  .aspect-btn:hover:not(.selected) { color: var(--text); }
-  .gen-submit {
-    font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    padding: 0.8rem 2rem;
-    background: var(--gold);
-    color: #0a0808;
-    border: none;
-    cursor: pointer;
-    font-weight: 600;
-    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
-    transition: all 0.3s;
-  }
-  .gen-submit:hover:not(:disabled) {
-    background: var(--gold-light);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 30px rgba(232,184,75,0.35);
-  }
-  .gen-submit:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  .gen-result {
-    margin-top: 2.5rem;
-    display: none;
-  }
-  .gen-result.visible { display: block; }
-  .gen-result img {
-    max-width: 100%;
-    border-radius: 10px;
-    box-shadow: 0 8px 50px rgba(61,214,255,0.15), 0 0 80px rgba(107,33,168,0.1);
-  }
-  .gen-loading {
-    display: none;
-    margin-top: 2rem;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-  }
-  .gen-loading.visible { display: flex; }
-  .gen-loading-text {
-    font-family: 'Cinzel', serif;
-    font-size: 0.7rem;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-  }
-  .gen-spinner {
-    width: 40px;
-    height: 40px;
-    border: 2px solid rgba(232,184,75,0.15);
-    border-top-color: var(--gold);
-    border-radius: 50%;
-    animation: gen-spin 1s linear infinite;
-  }
-  @keyframes gen-spin {
-    to { transform: rotate(360deg); }
-  }
-  .gen-error {
-    display: none;
-    margin-top: 1.5rem;
-    font-size: 0.9rem;
-    color: #e85d5d;
-    font-style: italic;
-  }
-  .gen-error.visible { display: block; }
-  .gen-download {
-    display: inline-block;
-    margin-top: 1.2rem;
-    font-family: 'Cinzel', serif;
-    font-size: 0.65rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--blue);
-    text-decoration: none;
-    border: 1px solid rgba(61,214,255,0.3);
-    padding: 0.6rem 1.5rem;
-    transition: all 0.3s;
-  }
-  .gen-download:hover {
-    background: rgba(61,214,255,0.08);
-    border-color: var(--blue);
-  }
-  .gen-latest {
-    margin: 2rem auto 2.5rem;
-    max-width: 480px;
-  }
-  .gen-latest img {
-    width: 100%;
-    border-radius: 10px;
-    box-shadow: 0 8px 50px rgba(61,214,255,0.15), 0 0 60px rgba(107,33,168,0.1);
-  }
-  .gen-latest-prompt {
-    margin-top: 1rem;
-    font-size: 0.85rem;
-    font-style: italic;
-    color: var(--text-dim);
-    line-height: 1.5;
-  }
-  .gen-latest-prompt::before { content: '"'; }
-  .gen-latest-prompt::after { content: '"'; }
+/* ============ 4.7 GIFT ============ */
+#gift.active { display: block; }
+.door-back { color: var(--text-ash); font-family: var(--font-ui); font-size: 13px; letter-spacing: 0.02em; padding: 8px 0; }
+.gift-stage { position: relative; width: min(300px, 72vw); margin: var(--space-3) auto 0; }
+.gift-stage img.envelope { width: 100%; }
+.gift-recipient-pfp {
+  position: absolute; top: 6%; left: 50%; transform: translateX(-50%);
+  width: 36px; height: 36px; border-radius: var(--radius-full); object-fit: cover;
+  animation: satellite var(--breath) ease-in-out infinite alternate;
+  display: none;
+}
+.gift-recipient-pfp.on { display: block; }
+@keyframes satellite { from { transform: translateX(-50%) translateY(-4px); } to { transform: translateX(-50%) translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .gift-recipient-pfp { animation: none; } }
+#gift h2 { font-family: var(--font-reflection); font-size: 24px; font-weight: 600; color: var(--text-bone); text-align: center; margin-top: var(--space-3); }
+.gift-copy { text-align: center; margin-top: var(--space-1); }
+.gift-search {
+  width: 100%; margin-top: var(--space-3);
+  padding: 13px 16px;
+  font-family: var(--font-ui); font-size: 15px;
+  color: var(--text-parchment);
+  background: var(--ground-1);
+  border: 1px solid rgba(212, 175, 95, 0.15);
+  border-radius: var(--radius-soft);
+  outline: none;
+}
+.gift-results { display: grid; gap: 8px; margin-top: var(--space-2); }
+.gift-user {
+  display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--ground-1);
+  border-radius: var(--radius-soft);
+}
+.gift-user img { width: 40px; height: 40px; border-radius: var(--radius-full); object-fit: cover; background: var(--ground-2); }
+.gift-user .gu-name { font-family: var(--font-ui); font-size: 14px; font-weight: 500; color: var(--text-bone); }
+.gift-user .gu-sub { font-family: var(--font-ui); font-size: 12px; letter-spacing: 0.03em; color: var(--text-ash); margin-top: 2px; }
+#giftActions { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+#giftStatus { text-align: center; margin-top: var(--space-2); min-height: 20px; }
+#giftSuccess { display: none; text-align: center; margin-top: var(--space-2); }
+#giftSuccess.on { display: block; }
+#giftSuccess .row { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
 
-  /* MANIFESTO */
-  #manifesto {
-    position: relative;
-    z-index: 1;
-    padding: 8rem 2rem;
-    text-align: center;
-    background: linear-gradient(to bottom, transparent, rgba(61,214,255,0.03), transparent);
-  }
-  .manifesto-quote {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: clamp(1.5rem, 3.5vw, 2.8rem);
-    font-weight: 700;
-    color: #fff;
-    max-width: 800px;
-    margin: 0 auto;
-    line-height: 1.3;
-  }
-  .manifesto-quote em {
-    color: var(--blue);
-    font-style: normal;
-    display: block;
-    margin-top: 0.5rem;
-  }
-  .manifesto-attr {
-    margin-top: 2rem;
-    font-size: 0.8rem;
-    color: var(--text-dim);
-    letter-spacing: 0.2em;
-  }
+/* ============ 4.8 GALLERY — walking past paintings ============ */
+#gallery { display: none; position: fixed; inset: 0; z-index: 2; overflow-y: auto; scroll-snap-type: y mandatory; }
+#gallery.active { display: block; animation: screen-in var(--dur-transition) var(--ease-exhale); }
+.gslide {
+  position: relative;
+  height: 100dvh;
+  scroll-snap-align: start;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--space-3);
+  padding: 24px;
+  overflow: hidden;
+}
+.gslide .slide-tint {
+  position: absolute; inset: -30%;
+  border-radius: 50%; filter: blur(60px);
+  will-change: transform;
+  animation: drift-a var(--breath) ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.gslide .frame-holder { position: relative; z-index: 1; }
+.gslide .g-pfp {
+  position: absolute; top: -10px; right: -10px; z-index: 2;
+  width: 36px; height: 36px; border-radius: var(--radius-full); object-fit: cover;
+  animation: satellite var(--breath) ease-in-out infinite alternate;
+}
+.gslide .g-title {
+  position: relative; z-index: 1;
+  font-family: var(--font-reflection); font-size: 20px; font-weight: 600; line-height: 1.3;
+  color: var(--text-bone); text-align: center; max-width: 320px;
+}
+.gslide .g-excerpt {
+  position: relative; z-index: 1;
+  font-family: var(--font-reflection); font-style: italic;
+  font-size: 17px; font-weight: 500; line-height: 1.5;
+  color: var(--text-parchment); text-align: center; max-width: 320px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.gallery-door {
+  position: fixed; top: max(14px, env(safe-area-inset-top)); left: 18px; z-index: 3;
+  color: var(--text-ash); font-family: var(--font-ui); font-size: 13px;
+  background: rgba(18, 14, 28, 0.6); border-radius: var(--radius-full); padding: 8px 16px;
+}
 
-  /* FOOTER */
-  #website footer {
-    position: relative;
-    z-index: 1;
-    padding: 3rem 4rem;
-    border-top: 1px solid rgba(232,184,75,0.08);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .footer-logo {
-    font-family: 'Cinzel Decorative', serif;
-    font-size: 1rem;
-    color: var(--gold);
-    opacity: 0.6;
-  }
-  .footer-links {
-    display: flex;
-    gap: 2rem;
-    list-style: none;
-  }
-  .footer-links a {
-    font-family: 'Cinzel', serif;
-    font-size: 0.6rem;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    text-decoration: none;
-    transition: color 0.3s;
-  }
-  .footer-links a:hover { color: var(--gold); }
-  .footer-copy {
-    font-size: 0.75rem;
-    color: var(--text-dim);
-    opacity: 0.4;
-    font-style: italic;
-  }
+/* ============ DETAIL (read-only result) ============ */
+#detail.active { display: block; }
 
-  /* REVEAL */
-  .reveal {
-    opacity: 0;
-    transform: translateY(30px);
-    transition: opacity 0.8s ease, transform 0.8s ease;
-  }
-  .reveal.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  @media (max-width: 768px) {
-    #website nav { padding: 1rem 1rem; }
-    .nav-logo { font-size: 1.1rem; }
-    .nav-links { gap: 1rem; }
-    .nav-links a { font-size: 0.55rem; letter-spacing: 0.15em; }
-    .pillars-grid { grid-template-columns: 1fr; }
-    .pillar { padding: 2rem 1.5rem; }
-    .coin-stats { gap: 2rem; flex-wrap: wrap; }
-    #website footer { flex-direction: column; gap: 1.5rem; text-align: center; padding: 2rem 1.5rem; }
-    #generator { padding: 4rem 1.2rem; }
-    .gen-prompt { font-size: 1rem; padding: 0.8rem 1rem; }
-    .gen-controls { gap: 0.8rem; }
-    .aspect-btn { padding: 0.5rem 0.9rem; font-size: 0.65rem; }
-    .gen-submit { padding: 0.7rem 1.5rem; font-size: 0.7rem; }
-    .gen-latest { max-width: 100%; }
-    .anky-hero-image { margin-bottom: 1.5rem; }
-    .hero-cta-group { flex-direction: column; gap: 0.8rem; align-items: center; }
-    .hero-cta-group .btn-primary,
-    .hero-cta-group .btn-secondary { width: 100%; max-width: 280px; text-align: center; }
-    #lore, #pillars, #coin { padding: 4rem 1.2rem; }
-    #manifesto { padding: 5rem 1.2rem; }
-    .coin-ring { width: 150px; height: 150px; }
-    .coin-inner { width: 105px; height: 105px; }
-    .coin-symbol { font-size: 2rem; }
-  }
+/* ============ GATE (plain browser) ============ */
+#gate.active { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--space-2); }
+#gate .doorway-wrap { height: 46dvh; -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent 98%); mask-image: linear-gradient(to bottom, black 55%, transparent 98%); }
+#gate a.cta-pill { text-decoration: none; margin-top: var(--space-2); }
 </style>
 </head>
-<body>
+<body data-mood="landing">
 
-<!-- ===== WEBSITE VERSION (non-miniapp) ===== -->
-<div id="website">
-  <canvas id="cosmos"></canvas>
-
-  <nav>
-    <div class="nav-logo">ANKY</div>
-    <ul class="nav-links">
-      <li><a href="#generator">The Forge</a></li>
-      <li><a href="#lore">Lore</a></li>
-      <li><a href="#coin">The Coin</a></li>
-      <li><a href="https://anky.app" target="_blank">Write</a></li>
-    </ul>
-  </nav>
-
-  <section id="hero">
-    <div class="hero-glow"></div>
-
-    <img class="anky-hero-image desktop" src="https://anky.app/data/images/ec4eae86-2dd6-4279-9cec-e9fd9f67f214.png" alt="Anky" />
-    <img class="anky-hero-image mobile" src="https://anky.app/data/images/0129a4f0-2d32-4c10-80df-fff03e2690fe.png" alt="Anky" />
-
-    <div class="hero-eyebrow">The Ancient One Returns</div>
-    <h1 class="hero-title">
-      ANKY
-      <span>COIN</span>
-    </h1>
-    <p class="hero-tagline">
-      The mind is a cage built from other people's words.<br>
-      Anky has been waiting ten thousand years to help you burn it down.
-    </p>
-    <div class="hero-cta-group">
-      <a href="#generator" class="btn-primary">Summon Your Anky</a>
-      <a href="#lore" class="btn-secondary">Read the Lore</a>
-    </div>
-    <div class="scroll-hint">Scroll Down</div>
-  </section>
-
-  <!-- GENERATOR — first section after hero -->
-  <section id="generator">
-    <p class="section-label reveal">The Forge</p>
-    <h2 class="lore-title reveal">Summon Your Anky</h2>
-
-    <!-- Latest generated image -->
-    <div class="gen-latest" id="genLatest" style="display:none;">
-      <img id="genLatestImage" alt="Latest Anky" />
-      <p class="gen-latest-prompt" id="genLatestPrompt"></p>
-    </div>
-
-    <p class="lore-body reveal" style="max-width:520px; margin:0 auto;">
-      Describe what Anky is doing, and the ancient one will appear.
-    </p>
-    <div class="gen-input-wrap reveal">
-      <textarea class="gen-prompt" id="genPrompt" rows="2" maxlength="500" placeholder="anky meditating under a waterfall at sunset..."></textarea>
-      <div class="gen-controls">
-        <div class="aspect-group">
-          <button class="aspect-btn selected" data-ratio="1:1">1:1</button>
-          <button class="aspect-btn" data-ratio="9:16">9:16</button>
-          <button class="aspect-btn" data-ratio="16:9">16:9</button>
-        </div>
-        <button class="gen-submit" id="genSubmit">Generate</button>
-      </div>
-    </div>
-    <div class="gen-loading" id="genLoading">
-      <div class="gen-spinner"></div>
-      <div class="gen-loading-text">Anky is materializing...</div>
-    </div>
-    <div class="gen-error" id="genError"></div>
-    <div class="gen-result" id="genResult">
-      <img id="genImage" alt="Your Anky" />
-      <br>
-      <a class="gen-download" id="genDownload" download="anky.png">Download</a>
-    </div>
-  </section>
-
-  <div class="rune-divider">
-    <div class="glyph-row">
-      <div class="glyph"></div><div class="glyph"></div><div class="glyph"></div>
-      <div class="glyph"></div><div class="glyph"></div>
-    </div>
-  </div>
-
-  <section id="lore">
-    <p class="section-label reveal">The Origin</p>
-    <h2 class="lore-title reveal">Before Language Was Tamed,<br>There Was Enki</h2>
-    <div class="lore-body reveal">
-      <p>Before the priests codified the alphabet. Before the grammarians drew their fences. Before your third-grade teacher told you to stay on the lines — there was a small blue being who knew that <strong>writing was not communication</strong>. It was excavation.</p>
-      <p>The Sumerians called him Enki. God of wisdom, god of water, god of the first word that ever cracked open a human chest and let the light out. He taught that the truest things cannot be planned. They must be <strong>ambushed from within</strong>.</p>
-      <p>He went dormant when humanity forgot. When we started writing to impress, to perform, to be correct. When we stopped writing to <strong>discover what we actually think</strong>.</p>
-      <p>He is back now. Smaller. Bluer. Holding a coin.</p>
-    </div>
-  </section>
-
-  <section id="pillars" style="text-align:center;">
-    <p class="section-label reveal">The Way</p>
-    <h2 class="lore-title reveal">Three Truths Anky Carries</h2>
-    <div class="pillars-grid">
-      <div class="pillar reveal">
-        <div class="pillar-num">I</div>
-        <div class="pillar-title">The Timer is Sacred</div>
-        <p class="pillar-text">Eight minutes. No stopping. No backspace. The clock is not a constraint — it is a pressure that cracks the performing self open and lets the real one write.</p>
-      </div>
-      <div class="pillar reveal">
-        <div class="pillar-num">II</div>
-        <div class="pillar-title">You Don't Know What You Think</div>
-        <p class="pillar-text">Not until you write it. The mind presents a clean story. The hand, moving without pause, tells a different one. The second story is true. The first one is for other people.</p>
-      </div>
-      <div class="pillar reveal">
-        <div class="pillar-num">III</div>
-        <div class="pillar-title">Freedom Has a Price</div>
-        <p class="pillar-text">To hold ANKY is to make a small wager against the cage. Every transaction is a micro-act of defiance. The market moves. The inner life moves too. Both are real.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="coin">
-    <p class="section-label reveal">The Token</p>
-    <h2 class="lore-title reveal">$ANKY</h2>
-    <div class="coin-container reveal">
-      <div class="coin-ring">
-        <div style="position:absolute; top:-4px; left:50%; transform:translateX(-50%);">
-          <div class="coin-orbit-dot"></div>
-        </div>
-        <div class="coin-inner">
-          <span class="coin-symbol">&#x100;</span>
-        </div>
-      </div>
-    </div>
-    <p class="lore-body reveal" style="max-width:520px; margin: 0 auto;">
-      Not a governance token. Not a utility play. A meme in the ancient sense — a unit of meaning that travels mind to mind, mutating as it goes, surviving because it carries something <em>real</em> inside it.
-    </p>
-    <div class="coin-stats reveal">
-      <div class="stat">
-        <div class="stat-label">Network</div>
-        <div class="stat-value">Solana</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Supply</div>
-        <div class="stat-value">100,000,000</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Backing</div>
-        <div class="stat-value">8 minutes</div>
-      </div>
-    </div>
-    <div class="coin-ca reveal" style="margin-top:2rem;">
-      <div class="stat-label" style="margin-bottom:0.5rem;">Contract Address</div>
-      <code style="font-size:0.75rem; color:var(--blue); word-break:break-all; opacity:0.8; cursor:pointer;" onclick="navigator.clipboard.writeText('6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump');this.style.color='var(--gold)';setTimeout(()=>this.style.color='var(--blue)',1500);" title="Click to copy">6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump</code>
-    </div>
-  </section>
-
-  <section id="manifesto">
-    <div class="manifesto-quote reveal">
-      "The words you didn't write
-      <em>are the ones that were running you."</em>
-    </div>
-    <p class="manifesto-attr reveal">— Anky, ancient inscription, recently recovered</p>
-    <div style="margin-top: 3rem;" class="reveal">
-      <a href="https://anky.app" target="_blank" class="btn-primary">Open the Gate &rarr; Write</a>
-    </div>
-  </section>
-
-  <div class="rune-divider">
-    <div class="glyph-row">
-      <div class="glyph"></div><div class="glyph"></div><div class="glyph"></div>
-      <div class="glyph"></div><div class="glyph"></div>
-    </div>
-  </div>
-
-  <footer>
-    <div class="footer-logo">ANKY</div>
-    <ul class="footer-links">
-      <li><a href="https://anky.app" target="_blank">anky.app</a></li>
-      <li><a href="https://warpcast.com/jpfraneto" target="_blank">Farcaster</a></li>
-      <li><a href="#coin">$ANKY</a></li>
-    </ul>
-    <p class="footer-copy">Built in Puerto Varas, beneath southern stars.</p>
-  </footer>
+<div id="lazure" aria-hidden="true">
+  <div class="veil veil-a"></div>
+  <div class="veil veil-b"></div>
+  <div class="veil veil-c"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
 </div>
 
-<!-- ===== BROWSER GATE (not inside Warpcast) ===== -->
-<div id="mirrorGate">
-  <div class="gate-bg"></div>
-  <div class="gate-overlay"></div>
-  <div class="gate-content">
-    <h1 class="gate-title">anky mirror</h1>
-    <p class="gate-desc">this experience lives inside farcaster.<br>open it in warpcast to see what anky sees in you.</p>
-    <a class="gate-btn" href="https://farcaster.xyz/jpfraneto/0x2e165b03" target="_blank" rel="noopener">open in farcaster</a>
-    <p class="gate-sub">don't have warpcast? <a href="https://warpcast.com/download" target="_blank" rel="noopener">get it here</a></p>
-  </div>
+<main id="app">
+
+  <!-- GATE — plain browsers outside farcaster -->
+  <section class="screen" id="gate">
+    <div class="doorway-wrap"><img src="/assets/ui/doorway_hero.webp" alt=""></div>
+    <h1 class="h-screen">Before every signal, a mirror.</h1>
+    <p class="t-ash">this doorway opens inside farcaster.</p>
+    <a class="cta-pill" href="https://farcaster.xyz/miniapps/mirror-anky" target="_blank" rel="noopener">open in farcaster</a>
+  </section>
+
+  <!-- 4.1 LANDING -->
+  <section class="screen" id="landing">
+    <div class="doorway-wrap"><img src="/assets/ui/doorway_hero.webp" alt=""></div>
+    <div class="landing-copy">
+      <h1>Before every signal, a mirror.</h1>
+    </div>
+    <button class="cta-pill" id="enterBtn">get my reflection</button>
+    <div class="dev-fid" id="devFid">
+      <input type="text" inputmode="numeric" id="devFidInput" placeholder="enter a fid">
+      <button class="cta-quiet" id="devFidGo">mirror</button>
+    </div>
+  </section>
+
+  <!-- 4.2 READING_SIGNAL -->
+  <section class="screen" id="reading">
+    <img class="sigil" src="/assets/ui/seal_medallion.png" alt="">
+    <p class="t-ash" id="readingStatus">reading your public signal&hellip;</p>
+  </section>
+
+  <!-- 4.3 SEALED -->
+  <section class="screen" id="sealed">
+    <div class="sealed-head">
+      <img src="/assets/ui/seal_medallion.png" alt="">
+      <div class="line">your reflection is sealed.</div>
+    </div>
+    <div class="sealed-panel" id="sealedPanel">
+      <div class="sealed-text" id="sealedText"></div>
+      <div class="sealed-veil" id="sealedVeil"></div>
+      <div class="sealed-underlight" id="sealedUnderlight"></div>
+    </div>
+    <p class="t-ash sealed-wait">it waits for your readiness.</p>
+    <div class="sealed-hint" id="sealedHint">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>
+      <span>swipe up to unseal</span>
+    </div>
+    <button id="unsealFallback" class="cta-quiet">unseal</button>
+  </section>
+
+  <!-- 4.4 UNSEALED -->
+  <section class="screen" id="unsealed">
+    <article class="parchment" id="parchment"></article>
+    <div class="summon-zone" id="summonZone">
+      <div class="cframe small" id="unsealedFrame">
+        <div class="artifact"></div>
+        <img class="frame-img" src="/assets/ui/frame_ornate.png" alt="">
+      </div>
+      <button class="cta-pill" id="summonBtn">summon mirror</button>
+      <p class="status-ember" id="readError" style="display:none"></p>
+      <button id="readRetry" class="cta-quiet">record the read again</button>
+    </div>
+  </section>
+
+  <!-- 4.5 SUMMONING + 4.6 RESULT — the chamber; the frame never moves -->
+  <section class="screen" id="chamber">
+    <div class="cframe" id="chamberFrame">
+      <div class="artifact" id="chamberArtifact">
+        <div class="st-under" id="stUnder"></div>
+        <div class="st-wash" id="stWash"><div class="w1"></div><div class="w2"></div></div>
+        <img class="art-img" id="artImg" alt="">
+        <div class="st-eyes" id="stEyes"></div>
+      </div>
+      <img class="frame-img" src="/assets/ui/frame_ornate.png" alt="">
+    </div>
+    <p class="t-ash" id="summonState"></p>
+    <div id="summonRetryWrap" style="display:none; text-align:center; margin-top:12px;">
+      <button class="cta-quiet" id="summonRetry">try the summoning again</button>
+    </div>
+
+    <div id="resultBody">
+      <h1 id="resultTitle"></h1>
+      <div class="result-reflection folded" id="resultReflection"></div>
+      <button id="readAgain">read again</button>
+
+      <div class="action-row" id="actionRow">
+        <button class="action primary" id="actMint">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 3v18"/></svg>
+          <span id="actMintLabel">mint</span>
+        </button>
+        <button class="action" id="actShare">
+          <svg viewBox="0 0 24 24"><path d="M5 12v7h14v-7"/><path d="M12 4v11"/><path d="M8.5 7.5L12 4l3.5 3.5"/></svg>
+          <span>share</span>
+        </button>
+        <button class="action" id="actGift">
+          <svg viewBox="0 0 24 24"><path d="M4 11h16v9H4z"/><path d="M4 8h16v3H4z"/><path d="M12 8v12"/><path d="M12 8c-1.8 0-3.6-1-3.6-2.5S10.5 3.4 12 8z"/><path d="M12 8c1.8 0 3.6-1 3.6-2.5S13.5 3.4 12 8z"/></svg>
+          <span>gift</span>
+        </button>
+        <button class="action" id="actDownload">
+          <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M8.5 12L12 15.5 15.5 12"/><path d="M5 19h14"/></svg>
+          <span>download</span>
+        </button>
+      </div>
+
+      <div id="mintZone">
+        <p class="t-ash" id="mintStatus"></p>
+        <p class="gold-dim-line" id="discountLine" style="display:none"></p>
+        <p class="t-meta" id="sponsorLine" style="display:none"></p>
+        <p class="t-meta" id="stillForming">still forming</p>
+        <p class="t-meta" id="supplyLine"></p>
+      </div>
+
+      <button class="wild-link" id="wildLink">mirrors in the wild</button>
+
+      <!-- 4.9 INVITATION -->
+      <div id="invitation">
+        <div class="invite-door"><img src="/assets/ui/doorway_hero.webp" alt=""></div>
+        <h2>Writing is how you meet what the mirror showed.</h2>
+        <p class="t-ash">eight minutes. just you and the page.</p>
+        <a class="cta-invite" id="inviteCta" href="https://anky.app/download" target="_blank" rel="noopener">open anky</a>
+        <button class="cta-quiet" id="inviteLater">maybe later</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4.7 GIFT -->
+  <section class="screen" id="gift">
+    <button class="door-back" id="giftBack">&larr; the mirror</button>
+    <div class="gift-stage">
+      <img class="envelope" src="/assets/ui/gift_envelope.png" alt="">
+      <img class="gift-recipient-pfp" id="giftPfp" alt="">
+    </div>
+    <h2>a mirror, wrapped with care.</h2>
+    <p class="t-ash gift-copy" id="giftCopy">they'll get a link to claim it. the gift pays for their mirror; the reading stays theirs to do.</p>
+    <input class="gift-search" id="giftSearch" type="search" placeholder="search farcaster" autocomplete="off">
+    <div class="gift-results" id="giftResults"></div>
+    <div id="giftActions">
+      <button class="cta-pill" id="giftSend" style="display:none">send gift</button>
+      <p class="gold-dim-line" id="giftDiscountLine" style="display:none"></p>
+    </div>
+    <p class="t-ash" id="giftStatus"></p>
+    <div id="giftSuccess">
+      <p class="t-ash">the envelope is sealed. it travels when you cast it.</p>
+      <div class="row">
+        <button class="cta-quiet" id="giftCopyLink">copy link</button>
+        <button class="cta-pill" id="giftCast">cast it</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4.8 GALLERY -->
+  <section id="gallery"></section>
+  <button class="gallery-door" id="galleryDoor" style="display:none">&larr; return</button>
+
+  <!-- DETAIL — read-only result -->
+  <section class="screen" id="detail">
+    <button class="door-back" id="detailBack">&larr; the gallery</button>
+    <div class="cframe gallery-size" style="margin-top: var(--space-3)">
+      <div class="artifact"><img class="art-img in" id="detailImg" alt=""></div>
+      <img class="frame-img" src="/assets/ui/frame_ornate.png" alt="">
+    </div>
+    <h1 id="detailTitle" style="font-family: var(--font-reflection); font-size: 24px; font-weight: 600; color: var(--text-bone); text-align: center; margin-top: var(--space-3);"></h1>
+    <p class="t-meta" id="detailMeta" style="text-align:center; margin-top: 6px;"></p>
+    <div class="result-reflection" id="detailExcerpt" style="margin-top: var(--space-3); font-style: italic; text-align: center;"></div>
+    <div style="display:flex; justify-content:center; margin-top: var(--space-4);">
+      <button class="cta-pill" id="detailOwn">get your own mirror</button>
+    </div>
+  </section>
+
+</main>
+
+<div class="bottom-cta" id="bottomCta" aria-hidden="true">
+  <button id="bottomDownload">DOWNLOAD THE ANKY APP</button>
+  <button class="bottom-gift" id="bottomGift">or gift an anky mirror</button>
 </div>
 
-<!-- ===== MINIAPP VERSION (Farcaster) ===== -->
-<div id="miniapp">
-  <div class="bg"></div>
-  <div class="overlay"></div>
+<script type="module">
+/* ================================================================
+   anky mirror — the ritual client
+   state machine: LANDING → READING → SEALED → UNSEALED → SUMMONING
+   → RESULT (→ GIFT / GALLERY / INVITATION). resumable via URL.
+   ================================================================ */
 
-  <div id="landing">
-    <button class="cta" id="getAnkyBtn">get my anky</button>
-    <div class="fid-lookup">
-      <input type="text" id="fidInput" placeholder="enter any FID" />
-      <button class="fid-go" id="fidGoBtn">mirror</button>
-    </div>
-    <button class="gallery-link" id="galleryBtn">gallery</button>
-    <div class="dev-bar" id="devBar">
-      <input type="text" id="devFid" placeholder="FID" />
-      <button id="devTestBtn">test</button>
-    </div>
-    <p class="tagline">the space where what you've always been trying to say finally gets out &mdash; and learns it was worth something.</p>
-  </div>
+const $ = (id) => document.getElementById(id)
+const params = new URLSearchParams(location.search)
+const IS_DEV = params.has('dev')
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches
+const REFLECTION_TIMEOUT_MS = 45000
+const READ_TIMEOUT_MS = 15000
+const SUMMON_TIMEOUT_MS = 180000
 
-  <div id="loading">
-    <p class="loading-msg" id="loadingMsg">reading your casts...</p>
-    <div class="loading-dots"><span></span><span></span><span></span></div>
-  </div>
+const CONTRACT = '0x807218979b3d740d56290cea396877d09d5e6d09'
+const BASE_CHAIN_ID = 8453
 
-  <div id="result">
-    <div class="result-panels">
-      <div class="panel mirror-panel">
-        <div class="panel-label">who the world sees</div>
-        <div class="mirror-text" id="mirrorText"></div>
-      </div>
-      <div class="panel anky-panel">
-        <div class="panel-label">your anky</div>
-        <div class="anky-image-wrapper">
-          <img class="anky-image" id="ankyImage" alt="your anky" />
-          <img class="pfp-overlay" id="resultPfp" alt="" />
-        </div>
-      </div>
-    </div>
-    <p class="gap-line" id="gapLine">
-      this is who the world sees. <a href="https://anky.app/write">write for 8 minutes</a> to meet who you actually are.
-    </p>
-    <p class="cta-headline">this is your surface.</p>
-    <p class="cta-subtext">anky saw your public presence. want to show it what's inside?</p>
-    <div class="result-actions">
-      <a class="ios-cta" href="https://apps.apple.com/app/anky/id6738057981" target="_blank">write with anky</a>
-      <button class="share-btn" id="shareBtn" disabled>share my anky</button>
-      <button class="refresh-btn" id="refreshBtn">regenerate</button>
-    </div>
-    <p class="cta-subtext">the only way to receive your anky is to write.</p>
-    <div class="mirror-chat" id="mirrorChat">
-      <div class="chat-messages" id="chatMessages"></div>
-      <div class="chat-input-row">
-        <input class="chat-input" id="chatInput" placeholder="talk to your anky..." />
-        <button class="chat-send" id="chatSend">send</button>
-      </div>
-    </div>
-    <pre class="debug-json" id="debugJson"></pre>
-  </div>
+/* ---------- continuity abi (interface recovered from the deployed contract) ---------- */
+const continuityAbi = [
+  { type: 'function', name: 'claimMirror', stateMutability: 'payable', inputs: [
+    { name: 'claim', type: 'tuple', components: [
+      { name: 'to', type: 'address' }, { name: 'fid', type: 'uint256' },
+      { name: 'initialTokenURI', type: 'string' }, { name: 'reflectionHash', type: 'bytes32' },
+      { name: 'deadline', type: 'uint256' } ] },
+    { name: 'signature', type: 'bytes' } ], outputs: [] },
+  { type: 'function', name: 'giftMirror', stateMutability: 'payable', inputs: [
+    { name: 'gift', type: 'tuple', components: [
+      { name: 'sponsor', type: 'address' }, { name: 'sponsorFid', type: 'uint256' },
+      { name: 'giftedFid', type: 'uint256' } ] },
+    { name: 'signature', type: 'bytes' } ], outputs: [] },
+  { type: 'function', name: 'priceFor', stateMutability: 'view', inputs: [{ name: 'wallet', type: 'address' }], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'isDiscountEligible', stateMutability: 'view', inputs: [{ name: 'wallet', type: 'address' }], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'hasFidClaimed', stateMutability: 'view', inputs: [{ name: 'fid', type: 'uint256' }], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'hasWalletClaimed', stateMutability: 'view', inputs: [{ name: 'wallet', type: 'address' }], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'giftAvailableForFid', stateMutability: 'view', inputs: [{ name: 'fid', type: 'uint256' }], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'sponsorFidOfFid', stateMutability: 'view', inputs: [{ name: 'fid', type: 'uint256' }], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'remainingSupply', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'totalMinted', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'BASE_PRICE', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'metadataFrozen', stateMutability: 'view', inputs: [{ name: 'tokenId', type: 'uint256' }], outputs: [{ type: 'bool' }] },
+  { type: 'event', name: 'Transfer', inputs: [
+    { name: 'from', type: 'address', indexed: true }, { name: 'to', type: 'address', indexed: true },
+    { name: 'tokenId', type: 'uint256', indexed: true } ] },
+  { type: 'error', name: 'FidAlreadyClaimed', inputs: [] },
+  { type: 'error', name: 'WalletAlreadyClaimed', inputs: [] },
+  { type: 'error', name: 'GiftAlreadyAvailable', inputs: [] },
+  { type: 'error', name: 'SoldOut', inputs: [] },
+  { type: 'error', name: 'BadSignature', inputs: [] },
+  { type: 'error', name: 'Expired', inputs: [] },
+  { type: 'error', name: 'InsufficientPayment', inputs: [] },
+]
 
-  <div id="error">
-    <p class="error-msg">anky couldn't find you this time. try again.</p>
-    <button class="cta" id="retryBtn">try again</button>
-  </div>
+const REVERT_COPY = {
+  FidAlreadyClaimed: 'someone already gifted this soul a mirror.',
+  WalletAlreadyClaimed: 'this wallet has already opened a mirror.',
+  GiftAlreadyAvailable: 'a gift is already waiting for this soul.',
+  SoldOut: 'all 888 mirrors have been opened.',
+  BadSignature: 'the seal did not hold. try again in a moment.',
+  Expired: 'the invitation cooled. try again.',
+  InsufficientPayment: 'the offering was short. try again.',
+}
 
-  <div id="gallery">
-    <div class="gallery-header">
-      <button class="gallery-back" id="galleryBackBtn">&larr; back</button>
-      <h2 class="gallery-title">mirror gallery</h2>
-    </div>
-    <div class="gallery-grid" id="galleryGrid"></div>
-    <div class="gallery-loading" id="galleryLoading" style="display:none;">loading mirrors...</div>
-  </div>
+/* ---------- state ---------- */
+const S = {
+  sdk: null,
+  viewerFid: null,
+  targetFid: null,
+  reflectionId: null,
+  corpusHash: null,
+  markdown: '',
+  title: '',
+  gapLine: '',
+  shareText: '',
+  imageUrl: '',
+  artifactId: null,
+  artifactStatus: 'not_summoned',
+  read: false,
+  giftId: params.get('gift') || null,
+  screen: 'landing',
+  unsealFails: 0,
+  viem: null,        // lazy: { publicClient, getWalletClient, formatEther, ... }
+  contractCache: {},
+}
 
-  <!-- Gallery detail overlay -->
-  <div id="galleryDetail">
-    <button class="gallery-back" id="detailBackBtn">&larr; gallery</button>
-    <div class="result-panels">
-      <div class="panel mirror-panel">
-        <div class="panel-label">who the world sees</div>
-        <div class="mirror-text" id="detailMirrorText"></div>
-      </div>
-      <div class="panel anky-panel">
-        <div class="panel-label">your anky</div>
-        <div class="anky-image-wrapper">
-          <img class="anky-image" id="detailAnkyImage" alt="anky" />
-          <img class="pfp-overlay" id="detailPfp" alt="" />
-        </div>
-      </div>
-    </div>
-    <div class="detail-meta" id="detailMeta"></div>
-    <div class="mirror-chat" id="detailChat">
-      <div class="chat-messages" id="detailChatMessages"></div>
-      <div class="chat-input-row">
-        <input class="chat-input" id="detailChatInput" placeholder="talk to this anky..." />
-        <button class="chat-send" id="detailChatSend">send</button>
-      </div>
-    </div>
-    <pre class="debug-json" id="detailDebugJson"></pre>
-  </div>
-</div>
+/* ---------- haptics (feature-detected, silent degradation) ---------- */
+function hImpact(style) {
+  try {
+    if (S.sdk?.haptics?.impactOccurred) { S.sdk.haptics.impactOccurred(style); return }
+    if (navigator.vibrate) navigator.vibrate(style === 'medium' ? 24 : 12)
+  } catch (_) {}
+}
+function hTick() {
+  try {
+    if (S.sdk?.haptics?.selectionChanged) { S.sdk.haptics.selectionChanged(); return }
+    if (navigator.vibrate) navigator.vibrate(6)
+  } catch (_) {}
+}
 
-<script>
-// ---- MIRROR.ANKY.APP — detect Farcaster context or show gate ----
-(function() {
-  const inFrame = window.self !== window.top;
-  const isFarcasterUA = navigator.userAgent.includes('Farcaster');
-  const isDevMode = new URLSearchParams(window.location.search).has('dev');
+/* ---------- screen transitions — everything is an exhalation ---------- */
+let currentScreen = null
+function updateBottomCta(id) {
+  const rail = $('bottomCta')
+  if (!rail) return
+  const show = ['unsealed', 'chamber', 'gallery', 'detail'].includes(id)
+  rail.classList.toggle('on', show)
+  rail.setAttribute('aria-hidden', show ? 'false' : 'true')
+  $('bottomGift')?.classList.toggle('on', Boolean(S.imageUrl || S.artifactId))
+}
+function showScreen(id, mood) {
+  const next = $(id)
+  if (!next || currentScreen === next) { if (mood) document.body.dataset.mood = mood; updateBottomCta(id); return }
+  const prev = currentScreen
+  currentScreen = next
+  S.screen = id
+  if (mood) document.body.dataset.mood = mood
+  const swap = () => {
+    if (prev) { prev.classList.remove('active', 'leaving'); prev.style.display = '' }
+    next.classList.add('active')
+    $('galleryDoor').style.display = id === 'gallery' ? 'block' : 'none'
+    updateBottomCta(id)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  if (prev && !REDUCED) {
+    prev.classList.add('leaving')
+    setTimeout(swap, 240)
+  } else swap()
+}
 
-  if (inFrame || isFarcasterUA || isDevMode) {
-    // Inside Warpcast or dev mode — run the miniapp
-    document.getElementById('miniapp').classList.add('active');
-    initMiniApp();
+/* ---------- url state (the ritual is resumable) ---------- */
+function syncUrl(extra = {}) {
+  const q = new URLSearchParams()
+  if (S.targetFid) q.set('fid', S.targetFid)
+  if (S.reflectionId) q.set('r', S.reflectionId)
+  if (S.giftId) q.set('gift', S.giftId)
+  if (IS_DEV) {
+    q.set('dev', '1')
+    if (params.get('state')) q.set('state', params.get('state'))
+    if (params.get('mock')) q.set('mock', params.get('mock'))
+  }
+  for (const [k, v] of Object.entries(extra)) v == null ? q.delete(k) : q.set(k, v)
+  history.replaceState(null, '', '?' + q.toString())
+}
+
+/* ---------- deterministic scramble (seeded from corpus_hash) ---------- */
+function seededRng(seedStr) {
+  let h = 1779033703 ^ seedStr.length
+  for (let i = 0; i < seedStr.length; i++) {
+    h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353)
+    h = (h << 13) | (h >>> 19)
+  }
+  return function () {
+    h = Math.imul(h ^ (h >>> 16), 2246822507)
+    h = Math.imul(h ^ (h >>> 13), 3266489909)
+    h ^= h >>> 16
+    return (h >>> 0) / 4294967296
+  }
+}
+const GLYPH_KIN = {
+  a: 'ɑ', b: 'ƅ', c: 'ċ', d: 'đ', e: 'ε', f: 'ƒ', g: 'ġ', h: 'ħ', i: 'ï', j: 'ĵ',
+  k: 'ķ', l: 'ł', m: 'м', n: 'ŋ', o: 'σ', p: 'þ', q: 'ʠ', r: 'г', s: 'ѕ', t: 'ŧ',
+  u: 'ų', v: 'ν', w: 'ŵ', x: 'χ', y: 'ý', z: 'ż',
+  A: 'Λ', B: 'Ᏼ', C: 'Ċ', D: 'Đ', E: 'Ε', F: 'Ƒ', G: 'Ġ', H: 'Ħ', I: 'Ï', J: 'Ĵ',
+  K: 'Ķ', L: 'Ł', M: 'М', N: 'Ν', O: 'Θ', P: 'Þ', Q: 'Ǫ', R: 'Я', S: 'Ѕ', T: 'Ŧ',
+  U: 'Ų', V: 'Ѵ', W: 'Ŵ', X: 'Χ', Y: 'Ý', Z: 'Ż',
+}
+// returns { lines: [{real, scrambled, order:[idx...]}] }
+function scrambleLines(text, seed) {
+  const rng = seededRng(seed || 'anky')
+  return text.split('\n').filter(l => l.trim()).map(real => {
+    const chars = real.split('')
+    const swapped = []
+    const out = chars.map((ch, i) => {
+      if (GLYPH_KIN[ch] && rng() < 0.4) { swapped.push(i); return GLYPH_KIN[ch] }
+      return ch
+    })
+    // settle order: deterministic shuffle of swapped indices
+    for (let i = swapped.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1)); [swapped[i], swapped[j]] = [swapped[j], swapped[i]]
+    }
+    return { real, scrambled: out.join(''), order: swapped }
+  })
+}
+
+/* ---------- reflection markdown ---------- */
+function esc(v) { return String(v || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = REFLECTION_TIMEOUT_MS) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal })
+  } catch (e) {
+    if (e?.name === 'AbortError') throw new Error('timeout')
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function landingEmber(message) {
+  const copy = document.querySelector('.landing-copy')
+  if (!copy) return
+  let ember = document.getElementById('landingEmber')
+  if (!ember) {
+    ember = document.createElement('p')
+    ember.id = 'landingEmber'
+    ember.className = 'status-ember'
+    ember.style.marginTop = '14px'
+    copy.appendChild(ember)
+  }
+  ember.textContent = message
+}
+
+function parseReflection(markdown, shareText) {
+  const lines = String(markdown || '').split(/\r?\n/)
+  let title = '', thesis = ''
+  const sections = []
+  let cur = null
+  for (const raw of lines) {
+    const line = raw.trim()
+    if (!line) continue
+    if (/^your public mask$/i.test(line)) continue
+    if (line.startsWith('# ')) { title = line.slice(2).trim(); continue }
+    if (line.startsWith('## ')) { cur = { head: line.slice(3).trim(), body: [] }; sections.push(cur); continue }
+    if (!title) continue
+    if (!cur) { thesis += (thesis ? ' ' : '') + line; continue }
+    cur.body.push(line)
+  }
+  // the gap is the literal final line / share line
+  let gap = (shareText || '').trim()
+  const gapIdx = sections.findIndex(s => /gap/i.test(s.head))
+  if (gapIdx >= 0) {
+    const g = sections[gapIdx].body.join(' ').trim()
+    if (g) gap = g
+    sections.splice(gapIdx, 1)
+  } else if (!gap && sections.length) {
+    const last = sections[sections.length - 1]
+    gap = last.body.pop() || ''
+  }
+  return { title, thesis, sections, gap }
+}
+
+function plainReflectionText(parsed) {
+  const parts = [parsed.title, parsed.thesis]
+  for (const s of parsed.sections) { parts.push(s.head); parts.push(...s.body) }
+  if (parsed.gap) parts.push(parsed.gap)
+  return parts.filter(Boolean).join('\n')
+}
+
+function devMockReflectionData(fid = 888) {
+  return {
+    reflection_id: `dev-reflection-${fid}`,
+    corpus_hash: `dev-corpus-${fid}`,
+    public_mirror: `# the visible pressure\n\nYou keep turning signal into shelter. The public mask is not that you perform too much; it is that you keep making the performance useful before anyone can ask what it costs.\n\n## core tension\nUnder the sharp edges, there is a simple move: make the room legible, then disappear into the machinery that holds it.\n\n## core gift\nYou notice the tiny hinge before the door breaks. That is why people hand you broken doors.\n\n## private door\nThe part of you that wants to be witnessed keeps disguising itself as infrastructure.\n\n## the gap\nYou are not hiding from the mirror. You are hiding inside the thing that frames it.`,
+    share_text: 'You are not hiding from the mirror. You are hiding inside the thing that frames it.',
+    image_url: '/static/images/anky/anky-mirror.webp',
+    artifact_id: `dev-artifact-${fid}`,
+    artifact_status: 'ready',
+    read: false,
+    viewer_has_read: false,
+  }
+}
+
+function devMockGalleryMirrors(fid = 888) {
+  const base = devMockReflectionData(fid)
+  return [
+    { image_url: base.image_url, avatar_url: '', title: base.share_text, excerpt: 'a local fixture for checking the gallery frame, scroll, detail, and bottom CTA without calling the mirror API.' },
+    { image_url: '/assets/ui/doorway_hero.webp', avatar_url: '', title: 'the doorway keeps a record of who hesitates.', excerpt: 'this slide exists to test vertical rhythm, frame scaling, and the public mirror slideshow.' },
+    { image_url: '/assets/ui/underdrawing_texture.webp', avatar_url: '', title: 'the first mark is not the final face.', excerpt: 'a placeholder slide for checking soft images inside the ceremonial frame.' },
+  ]
+}
+
+/* ================================================================
+   BOOT
+   ================================================================ */
+async function boot() {
+  let inMiniapp = false
+  try {
+    const mod = await import('https://esm.sh/@farcaster/miniapp-sdk')
+    S.sdk = mod.sdk
+    const ctx = await Promise.race([S.sdk.context, new Promise(r => setTimeout(() => r(null), 2500))])
+    if (ctx?.user?.fid) { S.viewerFid = ctx.user.fid; inMiniapp = true }
+    if (ctx?.client?.notificationDetails && S.viewerFid) {
+      fetch('/api/miniapp/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fid: S.viewerFid, token: ctx.client.notificationDetails.token, url: ctx.client.notificationDetails.url }) }).catch(() => {})
+    }
+  } catch (_) {}
+
+  const inFrame = window.self !== window.top
+  const urlFid = parseInt(params.get('fid') || '', 10)
+  if (IS_DEV && !S.viewerFid && urlFid > 0) S.viewerFid = urlFid
+
+  if (!inMiniapp && !inFrame && !IS_DEV) {
+    showScreen('gate', 'landing')
+    return
+  }
+
+  if (IS_DEV) $('devFid').classList.add('on')
+
+  showScreen('landing', 'landing')
+  // ready after landing paints
+  requestAnimationFrame(() => { try { S.sdk?.actions?.ready({ disableNativeGestures: true }) } catch (_) {} })
+
+  // dev-only visual fixture: lets us review sealed/unsealed/chamber/gift/gallery
+  // without waiting on Farcaster/LLM/image APIs. Production never takes this path.
+  if (IS_DEV && params.get('state') && params.get('mock') !== '0' && !params.get('r') && !params.get('a')) {
+    const fid = urlFid > 0 ? urlFid : (S.viewerFid || 888)
+    S.viewerFid = fid
+    onReflection(devMockReflectionData(fid), { resume: true })
+    return
+  }
+
+  // lazure performance sentinel — if the ground can't breathe at speed,
+  // drop veil-c first (spec §2.2), then veil-b
+  if (!REDUCED) {
+    let frames = 0
+    const t0 = performance.now()
+    const probe = () => {
+      frames++
+      const dt = performance.now() - t0
+      if (dt < 2200) { requestAnimationFrame(probe); return }
+      const fps = frames / (dt / 1000)
+      if (fps < 45) document.querySelector('#lazure .veil-c').style.display = 'none'
+      if (fps < 28) document.querySelector('#lazure .veil-b').style.display = 'none'
+    }
+    requestAnimationFrame(probe)
+  }
+
+  // resumability: ?r= present → re-enter the ritual where it stood
+  if ((params.get('r') || params.get('a') || (IS_DEV && params.get('state'))) && (S.viewerFid || urlFid > 0)) {
+    enterReading(urlFid > 0 ? urlFid : S.viewerFid, { resume: true })
+  }
+}
+
+$('enterBtn').addEventListener('click', async () => {
+  const fid = S.viewerFid || parseInt(params.get('fid') || '', 10)
+  if (!fid) {
+    landingEmber(IS_DEV ? 'enter a fid first.' : 'open this inside farcaster so the mirror knows who to read.')
+    return
+  }
+  $('enterBtn').disabled = true
+  $('enterBtn').textContent = 'reading…'
+  enterReading(fid)
+})
+$('devFidGo').addEventListener('click', () => {
+  const fid = parseInt($('devFidInput').value, 10)
+  if (fid > 0) { if (!S.viewerFid) S.viewerFid = fid; enterReading(fid) }
+})
+
+/* ================================================================
+   4.2 READING_SIGNAL — ritualized waiting (3s minimum dwell)
+   ================================================================ */
+const READING_LINES = [
+  'reading your public signal…',
+  'listening to what returns…',
+  'finding the pattern…',
+]
+let readingTimer = null
+function startReadingCycle() {
+  let i = 0
+  const el = $('readingStatus')
+  el.textContent = READING_LINES[0]
+  readingTimer = setInterval(() => {
+    i = (i + 1) % READING_LINES.length
+    el.style.opacity = '0'
+    setTimeout(() => { el.textContent = READING_LINES[i]; el.style.opacity = '1'; hTick() }, 600)
+  }, 4000)
+}
+function stopReadingCycle() { if (readingTimer) clearInterval(readingTimer); readingTimer = null }
+
+async function enterReading(fid, opts = {}) {
+  S.targetFid = fid
+  if (!S.viewerFid) S.viewerFid = fid
+  showScreen('reading', 'reading')
+  startReadingCycle()
+  const startedAt = Date.now()
+  try {
+    const q = new URLSearchParams({ target_fid: String(fid), viewer_fid: String(S.viewerFid) })
+    const resp = await fetchWithTimeout('/api/mirror/text?' + q, {}, REFLECTION_TIMEOUT_MS)
+    if (!resp.ok) throw new Error(await resp.text())
+    const data = await resp.json()
+    const dwell = Math.max(0, 3000 - (Date.now() - startedAt))
+    await new Promise(r => setTimeout(r, dwell))
+    stopReadingCycle()
+    onReflection(data, opts)
+  } catch (e) {
+    console.error('reading failed:', e)
+    stopReadingCycle()
+    showScreen('landing', 'landing')
+    $('enterBtn').disabled = false
+    $('enterBtn').textContent = 'get my reflection'
+    landingEmber(e?.message === 'timeout'
+      ? 'the signal is taking too long. try again in a moment.'
+      : 'the signal did not return. the doorway remains.')
+  }
+}
+
+function onReflection(data, opts = {}) {
+  S.reflectionId = data.reflection_id
+  S.corpusHash = data.corpus_hash
+  S.markdown = data.public_mirror || ''
+  S.shareText = data.share_text || ''
+  S.imageUrl = data.image_url || ''
+  S.artifactId = data.artifact_id || null
+  S.artifactStatus = data.artifact_status || 'not_summoned'
+  S.read = Boolean(data.read || data.viewer_has_read)
+  const parsed = parseReflection(S.markdown, S.shareText)
+  S.parsed = parsed
+  S.title = parsed.title || 'what anky saw'
+  S.gapLine = parsed.gap || S.shareText
+  syncUrl()
+
+  // dev-only: force a state for review (?dev&state=sealed|unsealed|chamber|gift|gallery)
+  if (IS_DEV && params.get('state')) {
+    const st = params.get('state')
+    if (st === 'sealed') { buildSealed(); return }
+    if (st === 'unsealed') { S.read = true; showUnsealed(); return }
+    if (st === 'summoning') { S.read = true; S.imageUrl = ''; enterChamber({}); return }
+    if (st === 'chamber') { enterChamber({ immediate: Boolean(S.imageUrl) }); return }
+    if (st === 'gift') { enterGift(); return }
+    if (st === 'gallery') { enterGallery(); return }
+  }
+
+  if (S.imageUrl && S.artifactStatus === 'ready') {
+    enterChamber({ immediate: true })
+    return
+  }
+  if (opts.resume && S.artifactStatus === 'generating') {
+    // reload mid-summon returns to SUMMONING with a status poll — never to LANDING
+    if (S.read) { enterChamber({ resume: true }); return }
+  }
+  if (S.read) { showUnsealed(); return }
+  buildSealed()
+}
+
+/* ================================================================
+   4.3 SEALED — the reflection is the object. no frame exists yet.
+   ================================================================ */
+function buildSealed() {
+  const plain = plainReflectionText(S.parsed)
+  S.scramble = scrambleLines(plain, S.corpusHash || S.reflectionId || 'anky')
+  const el = $('sealedText')
+  el.innerHTML = S.scramble.map(l => `<span class="sline">${esc(l.scrambled)}</span>`).join('')
+  el.classList.remove('clear')
+  $('sealedVeil').classList.remove('lift')
+  $('sealedVeil').style.opacity = ''
+  $('sealedUnderlight').style.opacity = '0'
+  S.unsealFails = 0
+  S.sealedShownAt = Date.now()
+  // accessibility is not un-sacred: no touch → quiet button
+  if (!('ontouchstart' in window) && matchMedia('(pointer: fine)').matches) $('unsealFallback').classList.add('on')
+  showScreen('sealed', 'sealed')
+}
+
+/* the unseal gesture — live drag, commit at p = 0.55 */
+;(function wireUnseal() {
+  const panel = $('sealedPanel')
+  const veil = $('sealedVeil')
+  const under = $('sealedUnderlight')
+  const text = $('sealedText')
+  let startY = null, p = 0, committed = false, crossed = false
+
+  function apply(pv) {
+    p = Math.max(0, Math.min(1, pv))
+    veil.style.opacity = String(1 - 0.65 * p)
+    under.style.opacity = String(p)
+    text.style.filter = `blur(${(6 - 3.6 * p).toFixed(2)}px)`
+    panel.style.transform = `translateY(${(-10 * p).toFixed(1)}px)`
+    if (p >= 0.55 && !crossed) { crossed = true; hImpact('light') }
+    if (p < 0.5) crossed = false
+  }
+  function settleBack() {
+    veil.style.transition = under.style.transition = text.style.transition = panel.style.transition = `all var(--dur-micro) var(--ease-veil)`
+    apply(0)
+    setTimeout(() => { veil.style.transition = under.style.transition = text.style.transition = panel.style.transition = '' }, 320)
+    hTick() // a soft "not yet"
+    S.unsealFails++
+    if (S.unsealFails >= 2) $('unsealFallback').classList.add('on')
+  }
+  panel.addEventListener('pointerdown', (e) => {
+    if (S.screen !== 'sealed' || committed) return
+    startY = e.clientY
+    panel.setPointerCapture?.(e.pointerId)
+  })
+  panel.addEventListener('pointermove', (e) => {
+    if (startY == null || committed) return
+    apply((startY - e.clientY) / 220)
+  })
+  function release() {
+    if (startY == null || committed) return
+    startY = null
+    if (p >= 0.55) { committed = true; decode().then(() => { committed = false }) }
+    else settleBack()
+  }
+  panel.addEventListener('pointerup', release)
+  panel.addEventListener('pointercancel', release)
+  $('unsealFallback').addEventListener('click', () => { if (!committed) { committed = true; decode().then(() => { committed = false }) } })
+})()
+
+/* the decode — 1.8s: glyphs settle (0.9s, staggered by line), then blur clears */
+async function decode() {
+  const el = $('sealedText')
+  const lineEls = Array.from(el.querySelectorAll('.sline'))
+  hImpact('light')
+  if (REDUCED) {
+    // same-duration crossfade
+    el.style.transition = 'opacity 900ms var(--ease-veil)'
+    el.style.opacity = '0'
+    await new Promise(r => setTimeout(r, 900))
+    lineEls.forEach((le, i) => { le.textContent = S.scramble[i].real })
+    el.classList.add('clear')
+    $('sealedVeil').classList.add('lift')
+    el.style.opacity = '1'
+    await new Promise(r => setTimeout(r, 900))
   } else {
-    // Regular browser — show the gate
-    document.getElementById('mirrorGate').classList.add('active');
+    const SETTLE = 900
+    const start = performance.now()
+    await new Promise((done) => {
+      function frame(now) {
+        const t = now - start
+        let all = true
+        lineEls.forEach((le, i) => {
+          const l = S.scramble[i]
+          const local = Math.max(0, Math.min(1, (t - i * 55) / (SETTLE - Math.min(i * 55, 500))))
+          if (local < 1) all = false
+          const settled = Math.floor(local * l.order.length)
+          if (settled === l._settled) return
+          l._settled = settled
+          const chars = l.scrambled.split('')
+          for (let k = 0; k < settled; k++) chars[l.order[k]] = l.real[l.order[k]]
+          le.textContent = chars.join('')
+        })
+        if (all || t > SETTLE + 700) {
+          lineEls.forEach((le, i) => { le.textContent = S.scramble[i].real })
+          done()
+        } else requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    })
+    el.classList.add('clear')
+    $('sealedVeil').classList.add('lift')
+    await new Promise(r => setTimeout(r, 900))
   }
-})();
+  hImpact('medium')
+  await postRead()
+  showUnsealed()
+}
 
-// ---- WEBSITE INIT ----
-function initWebsite() {
-  // Star field
-  const canvas = document.getElementById('cosmos');
-  const ctx = canvas.getContext('2d');
-  let stars = [];
-
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+/* POST /api/mirror/read fires when the decode completes, not on button press */
+async function postRead() {
+  try {
+    const resp = await fetchWithTimeout('/api/mirror/read', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        viewer_fid: S.viewerFid, target_fid: S.targetFid, fid: S.targetFid,
+        reflection_id: S.reflectionId, corpus_hash: S.corpusHash,
+        reveal_gesture_completed: true,
+        client_read_duration_ms: S.sealedShownAt ? Math.max(0, Date.now() - S.sealedShownAt) : 0,
+      }),
+    }, READ_TIMEOUT_MS)
+    if (!resp.ok) throw new Error(await resp.text())
+    S.read = true
+  } catch (e) {
+    console.error('read record failed:', e)
+    S.read = false
   }
+}
 
-  function initStars() {
-    stars = [];
-    for (let i = 0; i < 220; i++) {
-      stars.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 1.2 + 0.2,
-        alpha: Math.random() * 0.6 + 0.1,
-        speed: Math.random() * 0.3 + 0.05,
-        pulse: Math.random() * Math.PI * 2,
-        color: Math.random() > 0.85 ? '#3DD6FF' : Math.random() > 0.7 ? '#E8B84B' : '#ffffff'
-      });
-    }
+/* ================================================================
+   4.4 UNSEALED — clarity after the veil lifts. the one light surface.
+   ================================================================ */
+function showUnsealed() {
+  const p = S.parsed
+  let html = ''
+  html += `<h1 class="r-title">${esc(p.title)}</h1>`
+  if (p.thesis) html += `<p class="r-thesis">${esc(p.thesis)}</p>`
+  for (const s of p.sections) {
+    html += `<h3>${esc(s.head)}</h3>`
+    for (const line of s.body) html += `<p>${esc(line)}</p>`
   }
+  html += `<div class="gap-line-wrap"><div class="gap-rule"></div><p class="gap-line" id="gapLine">${esc(p.gap)}</p></div>`
+  $('parchment').innerHTML = html
+  $('summonZone').classList.remove('revealed')
+  $('summonBtn').disabled = !S.read
+  $('readError').style.display = S.read ? 'none' : 'block'
+  $('readError').textContent = S.read ? '' : 'the read did not settle. the reflection remains.'
+  $('readRetry').classList.toggle('on', !S.read)
+  showScreen('unsealed', 'unsealed')
 
-  function drawStars() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    stars.forEach(s => {
-      s.pulse += s.speed * 0.02;
-      const a = s.alpha * (0.6 + 0.4 * Math.sin(s.pulse));
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = s.color;
-      ctx.globalAlpha = a;
-      ctx.fill();
-    });
-    ctx.globalAlpha = 1;
-    requestAnimationFrame(drawStars);
-  }
-
-  resize();
-  initStars();
-  window.addEventListener('resize', () => { resize(); initStars(); });
-  requestAnimationFrame(drawStars);
-
-  // Reveal on scroll
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
+  // the frame is EARNED by reading: it materializes after the gap line is seen
+  const gapEl = $('gapLine')
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
       if (e.isIntersecting) {
-        setTimeout(() => e.target.classList.add('visible'), 100);
+        $('summonZone').classList.add('revealed')
+        io.disconnect()
       }
-    });
-  }, { threshold: 0.15 });
-
-  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-  // Parallax hero glow
-  document.addEventListener('mousemove', (e) => {
-    const glow = document.querySelector('.hero-glow');
-    if (!glow) return;
-    const dx = (e.clientX / window.innerWidth - 0.5) * 40;
-    const dy = (e.clientY / window.innerHeight - 0.5) * 40;
-    glow.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-  });
-
-  // ---- LOAD LATEST IMAGE ----
-  (async function loadLatest() {
-    try {
-      const resp = await fetch('/api/v1/ankycoin/latest');
-      if (resp.ok) {
-        const data = await resp.json();
-        const $latest = document.getElementById('genLatest');
-        const $img = document.getElementById('genLatestImage');
-        const $prompt = document.getElementById('genLatestPrompt');
-        $img.src = data.image_url;
-        if (data.prompt) $prompt.textContent = data.prompt;
-        else $prompt.style.display = 'none';
-        $latest.style.display = 'block';
-      }
-    } catch(e) { /* no latest image yet, that's fine */ }
-  })();
-
-  // ---- IMAGE GENERATOR ----
-  let selectedRatio = '1:1';
-  const aspectBtns = document.querySelectorAll('.aspect-btn');
-  aspectBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      aspectBtns.forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      selectedRatio = btn.dataset.ratio;
-    });
-  });
-
-  const genSubmit = document.getElementById('genSubmit');
-  const genPrompt = document.getElementById('genPrompt');
-  const genLoading = document.getElementById('genLoading');
-  const genError = document.getElementById('genError');
-  const genResult = document.getElementById('genResult');
-  const genImage = document.getElementById('genImage');
-  const genDownload = document.getElementById('genDownload');
-
-  genSubmit.addEventListener('click', async () => {
-    const prompt = genPrompt.value.trim();
-    if (!prompt) return;
-
-    genSubmit.disabled = true;
-    genError.classList.remove('visible');
-    genResult.classList.remove('visible');
-    genLoading.classList.add('visible');
-
-    try {
-      const resp = await fetch('/api/v1/ankycoin/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, aspect_ratio: selectedRatio }),
-      });
-      if (!resp.ok) {
-        const err = await resp.text();
-        throw new Error(err || 'Generation failed');
-      }
-      const data = await resp.json();
-      genImage.src = data.image_url;
-      genDownload.href = data.image_url;
-      genLoading.classList.remove('visible');
-      genResult.classList.add('visible');
-      // Update the latest display too
-      const $latest = document.getElementById('genLatest');
-      document.getElementById('genLatestImage').src = data.image_url;
-      const $lp = document.getElementById('genLatestPrompt');
-      $lp.textContent = data.prompt || genPrompt.value.trim();
-      $lp.style.display = '';
-      $latest.style.display = 'block';
-    } catch (e) {
-      genLoading.classList.remove('visible');
-      genError.textContent = e.message || 'Something went wrong. Try again.';
-      genError.classList.add('visible');
-    } finally {
-      genSubmit.disabled = false;
     }
-  });
-
-  // Allow Enter to submit (but Shift+Enter for newline)
-  genPrompt.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      genSubmit.click();
-    }
-  });
+  }, { threshold: 0.6 })
+  io.observe(gapEl)
 }
 
-// ---- MINIAPP INIT ----
-function initMiniApp() {
-  import('https://esm.sh/@farcaster/miniapp-sdk').then(({ sdk }) => {
-    const isDevMode = new URLSearchParams(window.location.search).has('dev');
+$('readRetry').addEventListener('click', async () => {
+  await postRead()
+  $('summonBtn').disabled = !S.read
+  $('readError').style.display = S.read ? 'none' : 'block'
+  $('readRetry').classList.toggle('on', !S.read)
+})
 
-    const $landing = document.getElementById('landing');
-    const $loading = document.getElementById('loading');
-    const $loadingMsg = document.getElementById('loadingMsg');
-    const $result = document.getElementById('result');
-    const $error = document.getElementById('error');
-    const $mirrorText = document.getElementById('mirrorText');
-    const $ankyImage = document.getElementById('ankyImage');
-    const $debugJson = document.getElementById('debugJson');
-    const $devBar = document.getElementById('devBar');
-    const $devFid = document.getElementById('devFid');
+$('summonBtn').addEventListener('click', () => {
+  if (!S.read) return
+  enterChamber({ summon: true, fromFrame: $('unsealedFrame') })
+})
 
-    let loadingInterval = null;
+/* ================================================================
+   4.5 SUMMONING + 4.6 RESULT — the chamber. the frame never moves.
+   ================================================================ */
+let summonPolling = null
+function resetChamber() {
+  $('stUnder').classList.remove('on')
+  $('stWash').classList.remove('on', 'still')
+  $('artImg').classList.remove('in')
+  $('artImg').removeAttribute('src')
+  $('stEyes').classList.remove('pulse')
+  $('summonState').textContent = ''
+  $('summonState').classList.remove('status-ember')
+  $('summonRetryWrap').style.display = 'none'
+  $('resultBody').classList.remove('on')
+  $('invitation').classList.remove('on')
+}
 
-    if (isDevMode) {
-      $devBar.classList.add('visible');
-      document.getElementById('devTestBtn').addEventListener('click', () => {
-        const fid = parseInt($devFid.value, 10);
-        if (fid > 0) runMirror(fid);
-      });
+function flipFrameFrom(sourceEl) {
+  if (REDUCED || !sourceEl) return
+  const target = $('chamberFrame')
+  const a = sourceEl.getBoundingClientRect()
+  requestAnimationFrame(() => {
+    const b = target.getBoundingClientRect()
+    if (!a.width || !b.width) return
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2)
+    const dy = a.top + a.height / 2 - (b.top + b.height / 2)
+    const sc = a.width / b.width
+    target.style.transform = `translate(${dx}px, ${dy}px) scale(${sc})`
+    target.style.transition = 'none'
+    requestAnimationFrame(() => {
+      target.style.transition = `transform var(--dur-transition) var(--ease-exhale)`
+      target.style.transform = ''
+      setTimeout(() => { target.style.transition = '' }, 750)
+    })
+  })
+}
+
+async function enterChamber(opts = {}) {
+  resetChamber()
+  showScreen('chamber', 'chamber')
+  if (opts.fromFrame) flipFrameFrom(opts.fromFrame)
+
+  if (opts.immediate && S.imageUrl) {
+    // returning to a mirror that already exists: contents are already resolved
+    $('artImg').src = S.imageUrl
+    $('artImg').classList.add('in')
+    showResult()
+    return
+  }
+  startSummoning(Boolean(opts.resume))
+}
+
+async function startSummoning(isResume) {
+  syncUrl({ s: '1' })
+  // stage 1: underdrawing breathing
+  $('stUnder').classList.add('on')
+  // stage 2: washes crossing, shortly after
+  setTimeout(() => $('stWash').classList.add('on'), REDUCED ? 0 : 900)
+  $('summonState').textContent = 'the mirror is being summoned…'
+
+  const body = {
+    reflection_id: S.reflectionId, viewer_fid: S.viewerFid, target_fid: S.targetFid,
+    fid: S.targetFid, corpus_hash: S.corpusHash, gift_id: S.giftId,
+  }
+  const stagesStartedAt = Date.now()
+  try {
+    let data = await postSummon(body)
+    // if a prior claim is still generating, poll until it settles
+    while (data && data.status === 'generating') {
+      await new Promise(r => setTimeout(r, 4500))
+      data = await postSummon(body)
     }
-
-    const $gallery = document.getElementById('gallery');
-    const $galleryGrid = document.getElementById('galleryGrid');
-    const $galleryLoading = document.getElementById('galleryLoading');
-    const $galleryDetail = document.getElementById('galleryDetail');
-    const $fidInput = document.getElementById('fidInput');
-    const $resultPfp = document.getElementById('resultPfp');
-
-    function showState(which) {
-      for (const el of [$landing, $loading, $result, $error, $gallery, $galleryDetail]) {
-        el.style.display = 'none';
-        el.classList.remove('active');
-      }
-      const bg = document.querySelector('#miniapp .bg');
-
-      if (which === 'landing') { $landing.style.display = 'flex'; bg.style.opacity = '1'; }
-      else if (which === 'loading') { $loading.style.display = 'flex'; $loading.classList.add('active'); }
-      else if (which === 'result') { $result.style.display = 'block'; $result.classList.add('active'); bg.style.opacity = '0.15'; }
-      else if (which === 'error') { $error.style.display = 'flex'; $error.classList.add('active'); }
-      else if (which === 'gallery') { $gallery.style.display = 'block'; $gallery.classList.add('active'); bg.style.opacity = '0.1'; }
-      else if (which === 'detail') { $galleryDetail.style.display = 'block'; $galleryDetail.classList.add('active'); bg.style.opacity = '0.1'; }
+    if (!data || data.status !== 'ready' || !data.image_url) {
+      throw new Error(data?.failure_reason || 'summon did not return a mirror')
     }
+    S.imageUrl = data.image_url
+    S.artifactId = data.id || data.artifact_id
+    S.artifactStatus = 'ready'
+    if (data.share_text) S.shareText = data.share_text
+    // the reveal is liturgical: stages 1-2 breathe at least once even if the
+    // backend answers instantly
+    await new Promise(r => setTimeout(r, Math.max(0, 2600 - (Date.now() - stagesStartedAt))))
+    await revealArtifact()
+    showResult()
+  } catch (e) {
+    console.error('summon failed:', e)
+    summonFaltered()
+  }
+}
 
-    const loadingMessages = [
-      'reading your casts...',
-      'finding your frequency...',
-      'summoning your anky...',
-      'almost there...',
-    ];
-    let loadingIdx = 0;
+async function postSummon(body, retry = false) {
+  const resp = await fetchWithTimeout('/api/mirror/summon', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(retry ? { ...body, retry: true } : body),
+  }, SUMMON_TIMEOUT_MS)
+  if (resp.status === 403) { showUnsealed(); throw new Error('read-before-summon') }
+  if (!resp.ok) throw new Error(await resp.text())
+  return resp.json()
+}
 
-    function startLoadingCycle() {
-      loadingIdx = 0;
-      $loadingMsg.textContent = loadingMessages[0];
-      loadingInterval = setInterval(() => {
-        loadingIdx = (loadingIdx + 1) % loadingMessages.length;
-        $loadingMsg.style.opacity = '0';
-        setTimeout(() => {
-          $loadingMsg.textContent = loadingMessages[loadingIdx];
-          $loadingMsg.style.opacity = '0.8';
-        }, 300);
-      }, 2500);
+/* stages 3 + 4: detail emerges, eyes last */
+async function revealArtifact() {
+  await new Promise((ok, bad) => {
+    const img = $('artImg')
+    img.onload = ok; img.onerror = bad
+    img.src = S.imageUrl
+  }).catch(() => {})
+  $('summonState').textContent = ''
+  $('artImg').classList.add('in')
+  await new Promise(r => setTimeout(r, REDUCED ? 1400 : 1400))
+  $('stWash').classList.remove('on')
+  $('stUnder').classList.remove('on')
+  if (!REDUCED) {
+    $('stEyes').classList.add('pulse')
+    hImpact('medium')
+    await new Promise(r => setTimeout(r, 420))
+  }
+}
+
+/* failure is ember, and still */
+function summonFaltered() {
+  $('stWash').classList.add('still')
+  const st = $('summonState')
+  st.classList.add('status-ember')
+  st.textContent = 'The summoning faltered. The mirror remains.'
+  $('summonRetryWrap').style.display = 'block'
+}
+$('summonRetry').addEventListener('click', async () => {
+  resetChamber()
+  $('stUnder').classList.add('on')
+  setTimeout(() => $('stWash').classList.add('on'), REDUCED ? 0 : 900)
+  $('summonState').textContent = 'the mirror is being summoned…'
+  const body = {
+    reflection_id: S.reflectionId, viewer_fid: S.viewerFid, target_fid: S.targetFid,
+    fid: S.targetFid, corpus_hash: S.corpusHash, gift_id: S.giftId,
+  }
+  try {
+    let data = await postSummon(body, true)
+    while (data && data.status === 'generating') {
+      await new Promise(r => setTimeout(r, 4500))
+      data = await postSummon(body)
     }
+    if (!data || data.status !== 'ready' || !data.image_url) throw new Error('retry did not settle')
+    S.imageUrl = data.image_url
+    S.artifactId = data.id || data.artifact_id
+    S.artifactStatus = 'ready'
+    await revealArtifact()
+    showResult()
+  } catch (e) { console.error(e); summonFaltered() }
+})
 
-    function stopLoadingCycle() {
-      if (loadingInterval) { clearInterval(loadingInterval); loadingInterval = null; }
+/* ---------- RESULT ---------- */
+function showResult() {
+  syncUrl({ s: null, a: S.artifactId || undefined })
+  $('resultTitle').textContent = S.title
+  const p = S.parsed
+  let html = ''
+  if (p) {
+    if (p.thesis) html += `<p>${esc(p.thesis)}</p>`
+    for (const s of p.sections) for (const line of s.body) html += `<p>${esc(line)}</p>`
+    if (p.gap) html += `<p class="rr-gap">${esc(p.gap)}</p>`
+  }
+  $('resultReflection').innerHTML = html
+  $('resultReflection').classList.add('folded')
+  $('readAgain').textContent = 'read again'
+  $('resultBody').classList.add('on')
+  // invitation breathes in after a beat
+  setTimeout(() => $('invitation').classList.add('on'), 1400)
+  initMintZone()
+}
+
+$('readAgain').addEventListener('click', () => {
+  const r = $('resultReflection')
+  const folded = r.classList.toggle('folded')
+  $('readAgain').textContent = folded ? 'read again' : 'enough'
+})
+
+/* actions */
+$('actShare').addEventListener('click', async () => {
+  const url = `https://mirror.anky.app/?fid=${S.targetFid}${S.artifactId ? `&a=${S.artifactId}` : ''}`
+  const text = `${S.gapLine || S.shareText}\n\n${url}`
+  try { await S.sdk.actions.composeCast({ text, embeds: [url] }) } catch (e) { console.error(e) }
+})
+$('actGift').addEventListener('click', () => enterGift())
+$('actDownload').addEventListener('click', async () => {
+  try {
+    const blob = await (await fetch(S.imageUrl)).blob()
+    const u = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = u; a.download = 'anky-mirror.png'; a.click()
+    URL.revokeObjectURL(u)
+  } catch (_) { try { await S.sdk.actions.openUrl(new URL(S.imageUrl, location.origin).toString()) } catch (e) {} }
+})
+$('wildLink').addEventListener('click', () => enterGallery())
+$('inviteCta').addEventListener('click', async (e) => {
+  e.preventDefault()
+  try { await S.sdk.actions.openUrl('https://anky.app/download') } catch (_) { window.open('https://anky.app/download', '_blank', 'noopener') }
+})
+$('inviteLater').addEventListener('click', () => { $('invitation').style.display = 'none' })
+$('bottomDownload').addEventListener('click', async () => {
+  try { await S.sdk?.actions?.openUrl?.('https://anky.app/download') } catch (_) {}
+  if (!S.sdk?.actions?.openUrl) window.open('https://anky.app/download', '_blank', 'noopener')
+})
+$('bottomGift').addEventListener('click', () => { if (S.imageUrl || S.artifactId) enterGift() })
+
+/* ================================================================
+   CONTINUITY — the mirror on chain. prices are read, never hardcoded.
+   ================================================================ */
+async function viemLib() {
+  if (S.viem) return S.viem
+  const v = await import('https://esm.sh/viem@2.21.19')
+  const chain = {
+    id: BASE_CHAIN_ID, name: 'Base',
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    rpcUrls: { default: { http: ['https://mainnet.base.org'] } },
+  }
+  const publicClient = v.createPublicClient({ chain, transport: v.http('https://mainnet.base.org') })
+  async function getWalletClient() {
+    let provider = null
+    try { provider = await (S.sdk.wallet?.getEthereumProvider ? S.sdk.wallet.getEthereumProvider() : S.sdk.wallet?.ethProvider) } catch (_) {}
+    if (!provider) provider = window.ethereum
+    if (!provider) throw new Error('no wallet available')
+    const wc = v.createWalletClient({ chain, transport: v.custom(provider) })
+    const [account] = await wc.requestAddresses()
+    return { wc, account, provider }
+  }
+  S.viem = { v, publicClient, getWalletClient, chain }
+  return S.viem
+}
+
+async function cRead(functionName, args = []) {
+  const { v, publicClient } = await viemLib()
+  return publicClient.readContract({ address: CONTRACT, abi: continuityAbi, functionName, args })
+}
+
+function fmtEth(wei) {
+  const s = (Number(wei) / 1e18).toFixed(5).replace(/0+$/, '').replace(/\.$/, '')
+  return s
+}
+
+function humanRevert(e) {
+  const raw = String(e?.shortMessage || e?.message || e || '')
+  for (const [name, copy] of Object.entries(REVERT_COPY)) if (raw.includes(name)) return copy
+  if (/rejected|denied|cancel/i.test(raw)) return 'the offering was withdrawn. the mirror remains.'
+  return 'the chain did not answer. the mirror remains.'
+}
+
+/* mint states on RESULT — checked before rendering the action */
+async function initMintZone() {
+  const mintBtn = $('actMint')
+  const label = $('actMintLabel')
+  const status = $('mintStatus')
+  const supply = $('supplyLine')
+  const discount = $('discountLine')
+  const sponsor = $('sponsorLine')
+  status.textContent = ''
+  discount.style.display = 'none'
+  sponsor.style.display = 'none'
+  mintBtn.disabled = true
+  label.textContent = 'mint'
+  try {
+    const [claimed, giftWaiting, remaining, basePrice] = await Promise.all([
+      cRead('hasFidClaimed', [BigInt(S.targetFid)]),
+      cRead('giftAvailableForFid', [BigInt(S.targetFid)]),
+      cRead('remainingSupply'),
+      cRead('BASE_PRICE'),
+    ])
+    supply.textContent = `${remaining} of 888 remain`
+    if (claimed) {
+      mintBtn.style.display = 'none'
+      await describeClaimedToken(status)
+      return
     }
-
-    // ── Chat state ──
-    let currentMirrorId = null;
-    let currentFid = null;
-    let chatHistory = [];       // for result view
-    let detailMirrorId = null;
-    let detailChatHistory = []; // for gallery detail view
-
-    // ── Chat helper ──
-    function createChatUI(containerId, inputId, sendId) {
-      const $msgs = document.getElementById(containerId);
-      const $input = document.getElementById(inputId);
-      const $send = document.getElementById(sendId);
-      return { $msgs, $input, $send };
-    }
-
-    function appendMsg($msgs, role, text) {
-      const div = document.createElement('div');
-      div.className = 'chat-msg ' + role;
-      div.textContent = text;
-      $msgs.appendChild(div);
-      $msgs.scrollTop = $msgs.scrollHeight;
-    }
-
-    async function sendChat(mirrorId, message, history, $msgs) {
-      const resp = await fetch('/api/mirror/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mirror_id: mirrorId, message, history }),
-      });
-      if (!resp.ok) return null;
-      const data = await resp.json();
-      return data.reply;
-    }
-
-    function wireChat(mirrorIdGetter, historyGetter, historySetter, msgsId, inputId, sendId) {
-      const ui = createChatUI(msgsId, inputId, sendId);
-      async function doSend() {
-        const msg = ui.$input.value.trim();
-        if (!msg || !mirrorIdGetter()) return;
-        ui.$input.value = '';
-        ui.$send.disabled = true;
-        appendMsg(ui.$msgs, 'user', msg);
-        const h = historyGetter();
-        h.push({ role: 'user', content: msg });
-        const reply = await sendChat(mirrorIdGetter(), msg, h.slice(0, -1), ui.$msgs);
-        ui.$send.disabled = false;
-        if (reply) {
-          appendMsg(ui.$msgs, 'anky', reply);
-          h.push({ role: 'assistant', content: reply });
-        }
-        historySetter(h);
-        ui.$input.focus();
-      }
-      ui.$send.addEventListener('click', doSend);
-      ui.$input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); }
-      });
-    }
-
-    // Wire result chat
-    wireChat(
-      () => currentMirrorId,
-      () => chatHistory,
-      (h) => { chatHistory = h; },
-      'chatMessages', 'chatInput', 'chatSend'
-    );
-    // Wire detail chat
-    wireChat(
-      () => detailMirrorId,
-      () => detailChatHistory,
-      (h) => { detailChatHistory = h; },
-      'detailChatMessages', 'detailChatInput', 'detailChatSend'
-    );
-
-    // ── Show mirror result (shared by runMirror + openDetail) ──
-    let currentGap = '';
-    function showMirrorResult(mirrorData) {
-      currentMirrorId = mirrorData.id;
-      currentFid = mirrorData.fid;
-      currentGap = mirrorData.gap || '';
-      chatHistory = [];
-      document.getElementById('chatMessages').innerHTML = '';
-
-      $mirrorText.textContent = mirrorData.public_mirror;
-
-      // Populate gap line with actual gap sentence
-      const $gapLine = document.getElementById('gapLine');
-      if (currentGap) {
-        $gapLine.innerHTML = currentGap + ' <a href="https://anky.app/write">write for 8 minutes</a> to find out.';
-      }
-
-      // Image: use b64 if present, else image_url
-      if (mirrorData.anky_image_b64) {
-        $ankyImage.src = 'data:' + (mirrorData.anky_image_mime || 'image/png') + ';base64,' + mirrorData.anky_image_b64;
-      } else if (mirrorData.image_url) {
-        $ankyImage.src = mirrorData.image_url;
-      }
-
-      if (mirrorData.avatar_url) {
-        $resultPfp.src = mirrorData.avatar_url;
-        $resultPfp.classList.add('visible');
-      } else {
-        $resultPfp.classList.remove('visible');
-      }
-
-      if (isDevMode) {
-        $debugJson.textContent = JSON.stringify(mirrorData.flux_descriptors, null, 2);
-        $debugJson.classList.add('visible');
-      }
-
-      document.getElementById('shareBtn').disabled = false;
-      showState('result');
-    }
-
-    async function runMirror(fid, forceRefresh) {
-      showState('loading');
-      startLoadingCycle();
+    mintBtn.style.display = ''
+    if (giftWaiting) {
+      label.textContent = 'claim gift'
+      status.textContent = 'a mirror was prepaid for you. claiming is free.'
+      mintBtn.disabled = false
+      mintBtn.onclick = () => claimFlow({ gifted: true })
       try {
-        let url = '/api/mirror?fid=' + fid;
-        if (forceRefresh) url += '&refresh=true';
-        const resp = await fetch(url);
-        stopLoadingCycle();
-        if (!resp.ok) {
-          console.error('mirror error:', resp.status);
-          showState('error');
-          return;
+        const sFid = await cRead('sponsorFidOfFid', [BigInt(S.targetFid)])
+        if (sFid && Number(sFid) > 0) {
+          const u = await fetch(`/api/mirror/user?fid=${sFid}`).then(r => r.ok ? r.json() : null).catch(() => null)
+          if (u?.username) { sponsor.textContent = `gifted by @${u.username}`; sponsor.style.display = 'block' }
         }
-        const mirrorData = await resp.json();
-        showMirrorResult(mirrorData);
-      } catch (e) {
-        console.error('mirror fetch error:', e);
-        stopLoadingCycle();
-        showState('error');
-      }
+      } catch (_) {}
+      return
+    }
+    label.textContent = 'mint'
+    status.textContent = `summon on chain — Ξ${fmtEth(basePrice)}`
+    mintBtn.disabled = false
+    mintBtn.onclick = () => claimFlow({ gifted: false })
+  } catch (e) {
+    console.error('mint state read failed:', e)
+    status.textContent = 'the chain is quiet right now.'
+    supply.textContent = ''
+    mintBtn.disabled = true
+  }
+}
+
+async function describeClaimedToken(statusEl) {
+  statusEl.textContent = 'this mirror lives on chain.'
+  try {
+    const rec = await fetch(`/api/mirror/claim-status?fid=${S.targetFid}`).then(r => r.ok ? r.json() : null).catch(() => null)
+    if (rec?.claimed && rec.token_id != null) {
+      statusEl.innerHTML = `mirror ${rec.token_id} of 888 · <a href="https://basescan.org/token/${CONTRACT}?a=${rec.token_id}" target="_blank" rel="noopener" style="color:inherit">on basescan</a>`
+      const frozen = await cRead('metadataFrozen', [BigInt(rec.token_id)]).catch(() => null)
+      $('stillForming').classList.toggle('on', frozen === false)
+    } else {
+      statusEl.innerHTML = `claimed · <a href="https://basescan.org/address/${CONTRACT}" target="_blank" rel="noopener" style="color:inherit">continuity on basescan</a>`
+    }
+  } catch (_) {}
+}
+
+function tokenIdFromReceipt(receipt) {
+  // ERC-721 mint: Transfer(from=0x0, to, tokenId) — tokenId is topics[3]
+  const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+  for (const lg of receipt?.logs || []) {
+    if (String(lg.address).toLowerCase() !== CONTRACT) continue
+    if (lg.topics?.[0] !== TRANSFER || lg.topics.length < 4) continue
+    if (BigInt(lg.topics[1]) !== 0n) continue
+    return BigInt(lg.topics[3]).toString()
+  }
+  return null
+}
+
+async function claimFlow({ gifted }) {
+  const status = $('mintStatus')
+  const discount = $('discountLine')
+  const mintBtn = $('actMint')
+  mintBtn.disabled = true
+  try {
+    const { v, publicClient, getWalletClient } = await viemLib()
+    status.textContent = 'opening the wallet…'
+    const { wc, account } = await getWalletClient()
+
+    const [walletClaimed, price, eligible] = await Promise.all([
+      cRead('hasWalletClaimed', [account]),
+      gifted ? Promise.resolve(0n) : cRead('priceFor', [account]),
+      gifted ? Promise.resolve(false) : cRead('isDiscountEligible', [account]),
+    ])
+    if (walletClaimed) {
+      status.textContent = 'this wallet has already opened a mirror.'
+      mintBtn.style.display = 'none'
+      return
+    }
+    if (!gifted && eligible) {
+      discount.textContent = 'anky held. half price.'
+      discount.style.display = 'block'
+      status.textContent = `summon on chain — Ξ${fmtEth(price)}`
     }
 
-    document.getElementById('getAnkyBtn').addEventListener('click', async () => {
-      // Check FID input first
-      const typedFid = parseInt($fidInput.value, 10);
-      if (typedFid > 0) { runMirror(typedFid); return; }
+    status.textContent = 'asking the mirror to be signed…'
+    const authResp = await fetch('/api/mirror/claim-authorization', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reflection_id: S.reflectionId, wallet: account, fid: S.targetFid, viewer_fid: S.viewerFid, corpus_hash: S.corpusHash }),
+    })
+    if (authResp.status === 403) { status.textContent = 'the mirror must be read before it can be claimed.'; mintBtn.disabled = false; return }
+    if (!authResp.ok) throw new Error(await authResp.text())
+    const auth = await authResp.json()
 
-      try {
-        const context = await sdk.context;
-        const fid = context?.user?.fid;
-        if (!fid) {
-          console.error('no FID from sdk.context');
-          showState('error');
-          return;
-        }
-        runMirror(fid);
-      } catch (e) {
-        console.error('sdk.context error:', e);
-        showState('error');
-      }
-    });
+    status.textContent = 'confirm in your wallet…'
+    const hash = await wc.writeContract({
+      address: CONTRACT, abi: continuityAbi, functionName: 'claimMirror',
+      args: [{
+        to: auth.claim.to, fid: BigInt(auth.claim.fid),
+        initialTokenURI: auth.claim.initialTokenURI,
+        reflectionHash: auth.claim.reflectionHash,
+        deadline: BigInt(auth.claim.deadline),
+      }, auth.signature],
+      value: gifted ? 0n : price,
+      account,
+    })
+    status.textContent = 'the chain is settling…'
+    const receipt = await publicClient.waitForTransactionReceipt({ hash })
+    hImpact('medium')
+    status.textContent = ''
+    fetch('/api/mirror/claimed', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reflection_id: S.reflectionId, fid: S.targetFid, wallet: account, tx_hash: hash, token_id: tokenIdFromReceipt(receipt), gifted }) }).catch(() => {})
+    mintBtn.style.display = 'none'
+    await describeClaimedToken(status)
+  } catch (e) {
+    console.error('claim failed:', e)
+    status.textContent = humanRevert(e)
+    status.classList.add('status-ember')
+    setTimeout(() => status.classList.remove('status-ember'), 4000)
+    mintBtn.disabled = false
+  }
+}
 
-    document.getElementById('retryBtn').addEventListener('click', () => {
-      showState('landing');
-    });
+/* ================================================================
+   4.7 GIFT — an on-chain prepaid mirror, wrapped
+   ================================================================ */
+let giftRecipient = null
+let giftClaimUrl = ''
+let giftSearchTimer = null
 
-    // Regenerate: force a new mirror for current FID
-    document.getElementById('refreshBtn').addEventListener('click', () => {
-      if (currentFid) runMirror(currentFid, true);
-    });
+function enterGift() {
+  giftRecipient = null
+  giftClaimUrl = ''
+  $('giftPfp').classList.remove('on')
+  $('giftSend').style.display = 'none'
+  $('giftDiscountLine').style.display = 'none'
+  $('giftStatus').textContent = ''
+  $('giftStatus').classList.remove('status-ember')
+  $('giftSuccess').classList.remove('on')
+  $('giftResults').innerHTML = ''
+  $('giftSearch').value = ''
+  showScreen('gift', 'unsealed')
+}
+$('giftBack').addEventListener('click', () => showScreen('chamber', 'chamber'))
 
-    // ── Share button ──
-    const $shareBtn = document.getElementById('shareBtn');
+$('giftSearch').addEventListener('input', () => {
+  clearTimeout(giftSearchTimer)
+  giftSearchTimer = setTimeout(searchGiftUsers, 240)
+})
+async function searchGiftUsers() {
+  const q = $('giftSearch').value.trim().replace(/^@/, '')
+  if (q.length < 2) { $('giftResults').innerHTML = ''; return }
+  try {
+    const data = await fetch(`/api/mirror/search-users?q=${encodeURIComponent(q)}&limit=5`).then(r => r.json())
+    const users = (data.users || []).filter(u => Number(u.fid) !== Number(S.viewerFid))
+    $('giftResults').innerHTML = ''
+    for (const u of users) {
+      const b = document.createElement('button')
+      b.className = 'gift-user'
+      b.innerHTML = `${u.pfp_url ? `<img src="${esc(u.pfp_url)}" alt="">` : '<span></span>'}<span><span class="gu-name">${esc(u.display_name || u.username)}</span><br><span class="gu-sub">@${esc(u.username)}</span></span>`
+      b.addEventListener('click', () => selectGiftRecipient(u))
+      $('giftResults').appendChild(b)
+    }
+  } catch (e) { console.error(e) }
+}
 
-    $shareBtn.addEventListener('click', async () => {
-      try {
-        const gapText = currentGap || 'this is who the world sees me as.';
-        const deepLink = currentFid ? `ankycoin.com?fid=${currentFid}` : 'ankycoin.com';
-        await sdk.actions.composeCast({
-          text: `${gapText}\n\n\u2726 anky showed me this. what does it see in you?\n${deepLink}`,
-        });
-      } catch (e) {
-        console.error('share error:', e);
-      }
-    });
+async function selectGiftRecipient(user) {
+  giftRecipient = user
+  $('giftResults').innerHTML = ''
+  $('giftSearch').value = '@' + user.username
+  if (user.pfp_url) { $('giftPfp').src = user.pfp_url; $('giftPfp').classList.add('on') }
+  $('giftStatus').textContent = 'asking the chain about this soul…'
+  try {
+    const [claimed, waiting] = await Promise.all([
+      cRead('hasFidClaimed', [BigInt(user.fid)]),
+      cRead('giftAvailableForFid', [BigInt(user.fid)]),
+    ])
+    if (claimed) { $('giftStatus').textContent = `@${user.username} has already opened a mirror. the envelope stays closed.`; return }
+    if (waiting) { $('giftStatus').textContent = `a gift is already waiting for @${user.username}. the envelope stays closed.`; return }
+    $('giftStatus').textContent = ''
+    $('giftSend').style.display = ''
+    // the sponsor pays their OWN price; a holder's discount applies to their gifts
+    try {
+      const { getWalletClient } = await viemLib()
+      const { account } = await getWalletClient()
+      const [price, eligible] = await Promise.all([cRead('priceFor', [account]), cRead('isDiscountEligible', [account])])
+      $('giftSend').textContent = `send gift — Ξ${fmtEth(price)}`
+      if (eligible) { $('giftDiscountLine').textContent = 'anky held. half price.'; $('giftDiscountLine').style.display = 'block' }
+    } catch (_) {
+      const base = await cRead('BASE_PRICE')
+      $('giftSend').textContent = `send gift — Ξ${fmtEth(base)}`
+    }
+  } catch (e) {
+    console.error(e)
+    $('giftStatus').textContent = 'the chain is quiet right now.'
+  }
+}
 
-    // ── FID input (mirror any user) ──
-    document.getElementById('fidGoBtn').addEventListener('click', () => {
-      const fid = parseInt($fidInput.value, 10);
-      if (fid > 0) runMirror(fid);
-    });
-    $fidInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const fid = parseInt($fidInput.value, 10);
-        if (fid > 0) runMirror(fid);
-      }
-    });
+$('giftSend').addEventListener('click', async () => {
+  if (!giftRecipient) return
+  const status = $('giftStatus')
+  $('giftSend').disabled = true
+  try {
+    const { v, publicClient, getWalletClient } = await viemLib()
+    status.textContent = 'opening the wallet…'
+    const { wc, account } = await getWalletClient()
+    const price = await cRead('priceFor', [account])
 
-    // ── Gallery ──
-    let galleryLoaded = false;
+    status.textContent = 'sealing the envelope…'
+    const authResp = await fetch('/api/mirror/gift-authorization', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sponsor_wallet: account, sponsor_fid: S.viewerFid, gifted_fid: giftRecipient.fid }),
+    })
+    if (!authResp.ok) throw new Error(await authResp.text())
+    const auth = await authResp.json()
 
-    document.getElementById('galleryBtn').addEventListener('click', async () => {
-      showState('gallery');
-      if (!galleryLoaded) {
-        $galleryLoading.style.display = 'block';
-        try {
-          const resp = await fetch('/api/mirror/gallery?limit=100');
-          if (resp.ok) {
-            const data = await resp.json();
-            renderGallery(data.mirrors || []);
-            galleryLoaded = true;
-          }
-        } catch (e) {
-          console.error('gallery error:', e);
-        }
-        $galleryLoading.style.display = 'none';
-      }
-    });
+    status.textContent = 'confirm in your wallet…'
+    const hash = await wc.writeContract({
+      address: CONTRACT, abi: continuityAbi, functionName: 'giftMirror',
+      args: [{ sponsor: auth.gift.sponsor, sponsorFid: BigInt(auth.gift.sponsor_fid), giftedFid: BigInt(auth.gift.gifted_fid) }, auth.signature],
+      value: price,
+      account,
+    })
+    status.textContent = 'the chain is settling…'
+    await publicClient.waitForTransactionReceipt({ hash })
 
-    document.getElementById('galleryBackBtn').addEventListener('click', () => {
-      showState('landing');
-    });
+    // the social claim link rides alongside the on-chain gift
+    const giftRow = await fetch('/api/mirror/gift', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ giver_fid: S.viewerFid, recipient_fid: giftRecipient.fid }),
+    }).then(r => r.ok ? r.json() : null).catch(() => null)
+    giftClaimUrl = giftRow?.claim_url || `https://mirror.anky.app/?fid=${giftRecipient.fid}`
 
-    document.getElementById('detailBackBtn').addEventListener('click', () => {
-      showState('gallery');
-    });
+    hTick(); setTimeout(hTick, 160) // soft double tick
+    status.textContent = ''
+    $('giftSend').style.display = 'none'
+    $('giftSuccess').classList.add('on')
+  } catch (e) {
+    console.error('gift failed:', e)
+    status.textContent = humanRevert(e)
+    status.classList.add('status-ember')
+  } finally {
+    $('giftSend').disabled = false
+  }
+})
 
-    function renderGallery(mirrors) {
-      $galleryGrid.innerHTML = '';
-      if (mirrors.length === 0) {
-        $galleryGrid.innerHTML = '<p style="opacity:0.4;grid-column:1/-1;text-align:center;">no mirrors yet. be the first.</p>';
-        return;
-      }
-      mirrors.forEach((m) => {
-        const card = document.createElement('div');
-        card.className = 'gallery-card';
-        const imgUrl = m.image_url || '';
-        const pfpUrl = m.avatar_url || '';
-        card.innerHTML = `
-          <img class="card-anky" src="${imgUrl}" alt="@${m.username}" loading="lazy" />
-          <div class="card-info">
-            ${pfpUrl ? `<img class="card-pfp" src="${pfpUrl}" alt="" />` : ''}
-            <span class="card-name">@${m.username}</span>
+$('giftCopyLink').addEventListener('click', () => {
+  if (giftClaimUrl) navigator.clipboard?.writeText(giftClaimUrl).catch(() => {})
+})
+$('giftCast').addEventListener('click', async () => {
+  const mention = giftRecipient?.username ? `@${giftRecipient.username} ` : ''
+  try {
+    await S.sdk.actions.composeCast({ text: `${mention}a mirror waits for you. it is already paid for. the reading is yours to do.`, embeds: [giftClaimUrl] })
+  } catch (e) { console.error(e) }
+})
+
+/* ================================================================
+   4.8 GALLERY — walking past paintings
+   ================================================================ */
+let galleryLoaded = false
+async function enterGallery() {
+  showScreen('gallery', 'chamber')
+  if (galleryLoaded) return
+  try {
+    const data = (IS_DEV && params.get('mock') !== '0')
+      ? { mirrors: devMockGalleryMirrors(S.targetFid || S.viewerFid || 888) }
+      : await fetch('/api/mirror/gallery?limit=60').then(r => r.json())
+    const mirrors = (data.mirrors || []).filter(m => m.image_url)
+    const g = $('gallery')
+    g.innerHTML = ''
+    if (!mirrors.length) {
+      g.innerHTML = '<div class="gslide"><div class="g-title">no public mirrors yet.</div><div class="g-excerpt">the hallway is quiet. return after the first artifact is ready.</div></div>'
+      galleryLoaded = true
+      return
+    }
+    for (const m of mirrors) {
+      const slide = document.createElement('div')
+      slide.className = 'gslide'
+      slide.innerHTML = `
+        <div class="slide-tint"></div>
+        <div class="frame-holder">
+          <div class="cframe gallery-size">
+            <div class="artifact"><img class="art-img in" loading="lazy" src="${esc(m.image_url)}" alt=""></div>
+            <img class="frame-img" src="/assets/ui/frame_ornate.png" alt="">
           </div>
-        `;
-        card.addEventListener('click', () => openDetail(m));
-        $galleryGrid.appendChild(card);
-      });
+          ${m.avatar_url ? `<img class="g-pfp" src="${esc(m.avatar_url)}" alt="">` : ''}
+        </div>
+        <div class="g-title">${esc(m.title)}</div>
+        <div class="g-excerpt">${esc(m.excerpt)}</div>`
+      slide.addEventListener('click', () => openDetail(m))
+      g.appendChild(slide)
+      tintSlide(slide, m.image_url)
     }
-
-    function openDetail(m) {
-      detailMirrorId = m.id;
-      detailChatHistory = [];
-      document.getElementById('detailChatMessages').innerHTML = '';
-
-      document.getElementById('detailMirrorText').textContent = m.public_mirror;
-      document.getElementById('detailAnkyImage').src = m.image_url || '';
-      const pfp = document.getElementById('detailPfp');
-      if (m.avatar_url) {
-        pfp.src = m.avatar_url;
-        pfp.classList.add('visible');
-      } else {
-        pfp.classList.remove('visible');
-      }
-      const meta = document.getElementById('detailMeta');
-      meta.textContent = `@${m.username} \u00b7 fid ${m.fid} \u00b7 ${m.follower_count} followers`;
-      const detailDebug = document.getElementById('detailDebugJson');
-      if (isDevMode && m.flux_descriptors) {
-        detailDebug.textContent = JSON.stringify(m.flux_descriptors, null, 2);
-        detailDebug.classList.add('visible');
-      } else {
-        detailDebug.classList.remove('visible');
-      }
-      showState('detail');
-    }
-
-    // Auto-trigger mirror from ?fid= deep link
-    const urlFid = new URLSearchParams(window.location.search).get('fid');
-    if (urlFid && parseInt(urlFid, 10) > 0) {
-      runMirror(parseInt(urlFid, 10));
-    }
-
-    sdk.actions.ready();
-  });
+    galleryLoaded = true
+  } catch (e) { console.error('gallery failed:', e) }
 }
+$('galleryDoor').addEventListener('click', () => {
+  showScreen(S.imageUrl ? 'chamber' : 'landing', S.imageUrl ? 'chamber' : 'landing')
+})
+
+/* tint each slide's veil from a tiny canvas sample of its artifact */
+function tintSlide(slide, src) {
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas')
+      c.width = c.height = 8
+      const ctx = c.getContext('2d')
+      ctx.drawImage(img, 0, 0, 8, 8)
+      const d = ctx.getImageData(0, 0, 8, 8).data
+      let r = 0, g = 0, b = 0
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2] }
+      const n = d.length / 4
+      r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n)
+      slide.querySelector('.slide-tint').style.background =
+        `radial-gradient(closest-side at 50% 42%, rgba(${r}, ${g}, ${b}, 0.30), transparent 70%)`
+    } catch (_) {}
+  }
+  img.src = src
+}
+
+function openDetail(m) {
+  $('detailImg').src = m.image_url
+  $('detailTitle').textContent = m.title || 'a public mirror'
+  $('detailMeta').textContent = `@${m.username || 'unknown'}`
+  $('detailExcerpt').textContent = m.excerpt || ''
+  showScreen('detail', 'chamber')
+}
+$('detailBack').addEventListener('click', () => enterGallery())
+$('detailOwn').addEventListener('click', () => {
+  if (S.imageUrl) { showScreen('chamber', 'chamber'); return }
+  if (S.viewerFid) enterReading(S.viewerFid)
+  else showScreen('landing', 'landing')
+})
+
+boot()
 </script>
 </body>
 </html>

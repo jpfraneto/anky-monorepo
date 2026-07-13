@@ -7,7 +7,7 @@
 <meta property="og:description" content="write for 8 minutes. no backspace. no performance.">
 <meta property="og:image" content="{{ image_url }}">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://anky.app/write?p={{ id }}">
+<meta property="og:url" content="https://poiesis.anky.app/write?p={{ id }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ prompt_text | truncate(length=100) }}">
 <meta name="twitter:description" content="write for 8 minutes. no backspace. no performance.">
@@ -478,8 +478,8 @@
     if (!state.started) {
       startSession(char);
     } else {
-      var delta = Math.max(0, Math.min(7999, now - state.lastKeyTime));
-      state.ankyLines.push(String(delta).padStart(4, '0') + ' ' + encodeAnkyChar(char));
+      var delta = Math.max(0, now - state.lastKeyTime);
+      state.ankyLines.push(String(delta) + ' ' + encodeAnkyChar(char));
       state.lastKeyTime = now;
       state.lastInputAt = now;
     }
@@ -564,9 +564,6 @@
     state.closed = true;
     clearInterval(state.tick);
     clearTimeout(state.silenceTimer);
-    if (state.ankyLines[state.ankyLines.length - 1] !== '8000') {
-      state.ankyLines.push('8000');
-    }
     saveLocalDraft();
     archiveSession();
     document.body.classList.add('is-finished');

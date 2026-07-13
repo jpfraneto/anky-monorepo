@@ -1246,7 +1246,7 @@ pub async fn process_writing(
                     "this endpoint no longer accepts agent submissions. \
                      the practice changed: you now write in real time, chunk by chunk, \
                      with the same 8-second timeout humans face. \
-                     read the updated instructions at https://anky.app/skills \
+                     read the updated instructions at https://poiesis.anky.app/skills \
                      and use POST /api/v1/session/start to begin."
                         .into(),
                 ),

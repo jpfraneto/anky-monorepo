@@ -67,7 +67,7 @@ pub async fn honeypot_and_attack_detection(req: Request, next: Next) -> Response
             let seed = path.len() + query.len();
             return Json(json!({
                 "message": get_philosophical_response(seed),
-                "suggestion": "try writing at https://anky.app instead",
+                "suggestion": "try writing at https://poiesis.anky.app instead",
                 "duration": "8 minutes"
             }))
             .into_response();
@@ -87,7 +87,7 @@ pub async fn honeypot_and_attack_detection(req: Request, next: Next) -> Response
             let seed = combined.len();
             return Json(json!({
                 "message": get_philosophical_response(seed),
-                "suggestion": "try writing at https://anky.app instead",
+                "suggestion": "try writing at https://poiesis.anky.app instead",
                 "duration": "8 minutes"
             }))
             .into_response();

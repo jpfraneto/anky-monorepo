@@ -9,7 +9,7 @@ This document is the contract between the mobile app and backend for the current
 
 ## The `.anky` session format
 
-A writing session is a string where each line is one keystroke: `{delta_ms} {character}`. The first line stores the session start epoch milliseconds. Characters are literal except typed spaces, which are encoded as the exact `SPACE` token in the current mobile/SP1 protocol. No enter, no backspace - only forward keystrokes. The session hash is the SHA-256 of exact `.anky` UTF-8 bytes. See `https://anky.app/spec.md` for full details.
+A writing session is a string where each line is one accepted character event. The first line is `{epoch_ms} {character}`. Later lines are `{delta_ms} {character}` where `delta_ms` is a variable-length non-negative integer since the previous accepted character. Typed spaces are encoded as the exact `SPACE` token. No enter, no backspace - only forward keystrokes. Completion is arithmetic: accumulated deltas of at least `480000ms` make an anky; below that, the stream is unfinished/open. The session hash is the SHA-256 of exact canonical `.anky` UTF-8 bytes. See `https://anky.app/protocol.md` for full details.
 
 The proof, seal, indexing, and scoring path persists public metadata only: wallet, Loom, UTC day, session hash, signatures, proof hash, verifier, protocol version, slot/block time, and status. Reflection or proof processing may accept raw `.anky` only as explicit opt-in transient process input. Reconstructed prose is not a valid hashing input.
 
@@ -87,7 +87,7 @@ Legacy web/session tables are not covered by this guarantee. Public privacy copy
 4. Check idempotency: if an anky with this `session_hash` already exists for this wallet, return its existing derived artifacts as a complete SSE stream and exit.
 5. For optional reflection only, flatten the `.anky` keystroke stream into plaintext and open a streaming Claude call with the plaintext. Both variables must live only in transient request memory.
 6. Stream events to client (see below).
-7. On completion: generate image via existing pipeline (R2 upload), optionally record public Anky Seal Program metadata, persist derived artifacts, emit terminal events.
+7. On completion: generate image via existing pipeline (R2 upload), optionally record public Anky Seal Program metadata, persist derived artifacts, emit completion events.
 8. Drop the session + plaintext from memory. Do not log them. Do not include them in error reports.
 
 **Response:** `text/event-stream` (SSE)
@@ -159,7 +159,7 @@ Legacy `/write` web-session behavior is outside the current mobile proof launch 
 
 ## Farcaster miniapp users
 
-The miniapp continues to use the existing `/write` endpoint. The 3,456-seat Mirror cap remains on the miniapp as a social/public mechanic. The miniapp is the public funnel; it is intentionally *not* local-first because it has no persistent device.
+The miniapp continues to use the existing `/write` endpoint. The 888-seat Mirror cap remains on the miniapp as a social/public mechanic. The miniapp is the public funnel; it is intentionally *not* local-first because it has no persistent device.
 
 ---
 

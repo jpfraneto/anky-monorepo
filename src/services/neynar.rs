@@ -9,6 +9,15 @@ pub struct FarcasterProfile {
     pub pfp_url: Option<String>,
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FarcasterUserSearchResult {
+    pub fid: u64,
+    pub username: String,
+    pub display_name: Option<String>,
+    pub pfp_url: Option<String>,
+    pub follower_count: Option<u64>,
+}
+
 /// A cast (Farcaster post) with the fields we care about.
 #[derive(Debug, Clone)]
 pub struct Cast {
@@ -29,6 +38,80 @@ pub struct PublishResult {
 }
 
 // ── Lookup ──────────────────────────────────────────────────────────────────
+
+/// Search Farcaster users by username/display name via Neynar API.
+pub async fn search_users(
+    api_key: &str,
+    q: &str,
+    limit: usize,
+) -> Result<Vec<FarcasterUserSearchResult>> {
+    let q = q.trim().trim_start_matches('@');
+    if api_key.is_empty() || q.len() < 2 {
+        return Ok(vec![]);
+    }
+
+    let limit = limit.clamp(1, 10).to_string();
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(6))
+        .build()?;
+    let resp = client
+        .get("https://api.neynar.com/v2/farcaster/user/search")
+        .query(&[("q", q), ("limit", limit.as_str())])
+        .header("x-api-key", api_key)
+        .header("accept", "application/json")
+        .send()
+        .await
+        .context("neynar user search failed")?;
+
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let body = resp.text().await.unwrap_or_default();
+        anyhow::bail!(
+            "Neynar user search error {}: {}",
+            status,
+            &body[..body.len().min(300)]
+        );
+    }
+
+    let body: serde_json::Value = resp.json().await?;
+    let users = body
+        .get("users")
+        .or_else(|| body.get("result").and_then(|r| r.get("users")))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+
+    let mut out = Vec::new();
+    for user in users {
+        let fid = user.get("fid").and_then(|v| v.as_u64()).unwrap_or(0);
+        let username = user
+            .get("username")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        if fid == 0 || username.is_empty() {
+            continue;
+        }
+        out.push(FarcasterUserSearchResult {
+            fid,
+            username,
+            display_name: user
+                .get("display_name")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string()),
+            pfp_url: user
+                .get("pfp_url")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string()),
+            follower_count: user
+                .get("follower_count")
+                .or_else(|| user.get("followerCount"))
+                .and_then(|v| v.as_u64()),
+        });
+    }
+
+    Ok(out)
+}
 
 /// Look up a Farcaster profile by wallet address via Neynar API.
 pub async fn lookup_wallet(
@@ -571,7 +654,7 @@ pub fn save_image_for_embed(image_bytes: &[u8], cast_hash: &str) -> Result<Strin
     std::fs::write(&path, image_bytes)?;
     // Return the public URL (served via /data/images)
     Ok(format!(
-        "https://anky.app/data/images/farcaster/{}",
+        "https://poiesis.anky.app/data/images/farcaster/{}",
         filename
     ))
 }

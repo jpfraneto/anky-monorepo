@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import './app.css'
 
 console.log('%c👽 anky', 'font-size: 24px; font-weight: bold; color: #b366ff')
-console.log('%chello young adventurer. got any feedback? https://anky.app/feedback', 'color: #9e9590; font-size: 12px')
+console.log('%chello young adventurer. got any feedback? https://poiesis.anky.app/feedback', 'color: #9e9590; font-size: 12px')
 console.log('%c─────────────────────────────────', 'color: #333')
 
 function log(area: string, ...args: any[]) {

@@ -10,6 +10,7 @@ pub enum RunMode {
 #[derive(Debug, Clone)]
 pub struct Config {
     pub port: u16,
+    pub public_base_url: String,
     pub database_url: String,
     pub run_mode: RunMode,
     pub ollama_base_url: String,
@@ -18,6 +19,7 @@ pub struct Config {
     pub openrouter_api_key: String,
     pub openrouter_light_model: String,
     pub openrouter_anky_model: String,
+    pub openrouter_vision_model: String,
     pub anthropic_api_key: String,
     pub gemini_api_key: String,
     pub base_rpc_url: String,
@@ -115,6 +117,10 @@ impl Config {
                 .unwrap_or_else(|_| "8889".into())
                 .parse()
                 .context("PORT must be a number")?,
+            public_base_url: std::env::var("ANKY_PUBLIC_BASE_URL")
+                .unwrap_or_else(|_| "https://poiesis.anky.app".into())
+                .trim_end_matches('/')
+                .to_string(),
             database_url: std::env::var("DATABASE_URL")
                 .unwrap_or_else(|_| "postgres://postgres:postgres@127.0.0.1:5432/anky".into()),
             run_mode: match std::env::var("ANKY_MODE")
@@ -137,6 +143,9 @@ impl Config {
                 .unwrap_or_else(|_| "meta-llama/llama-4-scout:free".into()),
             openrouter_anky_model: std::env::var("OPENROUTER_ANKY_MODEL")
                 .unwrap_or_else(|_| "anthropic/claude-opus-4.6".into()),
+            openrouter_vision_model: std::env::var("ANKY_CLOUD_VISION_MODEL")
+                .or_else(|_| std::env::var("OPENROUTER_VISION_MODEL"))
+                .unwrap_or_else(|_| "google/gemini-2.0-flash-lite-001".into()),
             anthropic_api_key: std::env::var("ANTHROPIC_API_KEY").unwrap_or_default(),
             gemini_api_key: std::env::var("GEMINI_API_KEY").unwrap_or_default(),
             base_rpc_url: std::env::var("BASE_RPC_URL")
@@ -149,7 +158,7 @@ impl Config {
             twitter_client_id: std::env::var("TWITTER_CLIENT_ID").unwrap_or_default(),
             twitter_client_secret: std::env::var("TWITTER_CLIENT_SECRET").unwrap_or_default(),
             twitter_callback_url: std::env::var("TWITTER_CALLBACK_URL")
-                .unwrap_or_else(|_| "https://anky.app/auth/x/callback".into()),
+                .unwrap_or_else(|_| "https://poiesis.anky.app/auth/x/callback".into()),
             twitter_bot_bearer_token: std::env::var("X_BEARER_TOKEN").unwrap_or_default(),
             twitter_bot_api_key: std::env::var("X_CONSUMER_KEY").unwrap_or_default(),
             twitter_bot_api_secret: std::env::var("X_CONSUMER_SECRET").unwrap_or_default(),
@@ -221,5 +230,10 @@ impl Config {
             ios_app_url: std::env::var("ANKY_IOS_APP_URL").unwrap_or_else(|_| "/mobile".into()),
             enclave_url: std::env::var("ANKY_ENCLAVE_URL").unwrap_or_default(),
         })
+    }
+
+    pub fn public_url(&self, path: &str) -> String {
+        let path = path.strip_prefix('/').unwrap_or(path);
+        format!("{}/{}", self.public_base_url, path)
     }
 }

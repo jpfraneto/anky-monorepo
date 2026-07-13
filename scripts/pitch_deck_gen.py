@@ -63,7 +63,7 @@ IMAGES = [
     ("flywheel_viral", "anky, multiple small glowing creatures of different colors connected by threads of light forming a network, each one unique, spreading outward in a spiral pattern, connection, community, growth", 1024, 1024),
 
     # SLIDE 7: The sojourn — sacred limited entry
-    ("sojourn_gate", "anky, a massive ornate golden gate with the number 3456 inscribed, a single glowing creature standing before it, other creatures visible through the gate in a lush paradise, scarcity, sacred threshold", 1024, 1024),
+    ("sojourn_gate", "anky, a massive ornate golden gate with the number 888 inscribed, a single glowing creature standing before it, other creatures visible through the gate in a lush paradise, scarcity, sacred threshold", 1024, 1024),
 
     # Title/hero image — the definitive anky
     ("hero_anky", "anky, the most beautiful and iconic version of the creature, perfectly centered, glowing with inner light, enormous expressive eyes full of wisdom and curiosity, simple dark background, portrait, masterpiece, detailed", 1024, 1024),

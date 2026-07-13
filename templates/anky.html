@@ -18,16 +18,16 @@
   <meta name="theme-color" content="#0a0a0a">
   <meta property="og:title" content="ANKY | {{ title }}">
   <meta property="og:description" content="{{ reflection | truncate(length=300) }}">
-  {% if image_webp %}<meta property="og:image" content="https://anky.app/data/images/{{ image_webp }}">
-  {% elif image_path %}<meta property="og:image" content="https://anky.app/data/images/{{ image_path }}">{% endif %}
+  {% if image_webp %}<meta property="og:image" content="https://poiesis.anky.app/data/images/{{ image_webp }}">
+  {% elif image_path %}<meta property="og:image" content="https://poiesis.anky.app/data/images/{{ image_path }}">{% endif %}
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="1024">
   <meta property="og:type" content="article">
-  <meta property="og:url" content="https://anky.app/anky/{{ id }}">
+  <meta property="og:url" content="https://poiesis.anky.app/anky/{{ id }}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="ANKY | {{ title }}">
   <meta name="twitter:description" content="{{ reflection | truncate(length=300) }}">
-  {% if image_webp %}<meta name="twitter:image" content="https://anky.app/data/images/{{ image_webp }}">{% endif %}
+  {% if image_webp %}<meta name="twitter:image" content="https://poiesis.anky.app/data/images/{{ image_webp }}">{% endif %}
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>">
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }

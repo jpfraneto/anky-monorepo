@@ -578,7 +578,7 @@ pub async fn fetch_conversation_chain(
     Ok(chain)
 }
 
-/// Ensure a filter rule for @ankydotapp mentions exists on the v2 Filtered Stream.
+/// Ensure a filter rule for @ankytheapp mentions exists on the v2 Filtered Stream.
 /// Idempotent — safe to call on every startup.
 pub async fn ensure_mention_rule(bearer_token: &str) -> Result<()> {
     let client = reqwest::Client::new();
@@ -599,7 +599,7 @@ pub async fn ensure_mention_rule(bearer_token: &str) -> Result<()> {
     let data: serde_json::Value = resp.json().await?;
     if let Some(rules) = data["data"].as_array() {
         for rule in rules {
-            if rule["tag"].as_str() == Some("ankydotapp-mentions") {
+            if rule["tag"].as_str() == Some("ankytheapp-mentions") {
                 tracing::info!("Filtered stream rule already exists (id={})", rule["id"]);
                 return Ok(());
             }
@@ -611,7 +611,7 @@ pub async fn ensure_mention_rule(bearer_token: &str) -> Result<()> {
         .post("https://api.twitter.com/2/tweets/search/stream/rules")
         .bearer_auth(bearer_token)
         .json(&serde_json::json!({
-            "add": [{"value": "@ankydotapp -is:retweet", "tag": "ankydotapp-mentions"}]
+            "add": [{"value": "@ankytheapp -is:retweet", "tag": "ankytheapp-mentions"}]
         }))
         .send()
         .await?;
@@ -627,7 +627,7 @@ pub async fn ensure_mention_rule(bearer_token: &str) -> Result<()> {
     Ok(())
 }
 
-/// Connect to the X v2 Filtered Stream and process @ankydotapp mentions.
+/// Connect to the X v2 Filtered Stream and process @ankytheapp mentions.
 /// Returns Err when the stream disconnects (caller should reconnect with backoff).
 pub async fn run_filtered_stream(bearer_token: &str, state: &crate::state::AppState) -> Result<()> {
     let client = reqwest::Client::new();

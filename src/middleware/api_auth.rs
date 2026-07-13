@@ -25,7 +25,7 @@ pub async fn require_api_key(
                 StatusCode::UNAUTHORIZED,
                 Json(json!({
                     "error": "missing or invalid API key",
-                    "hint": "set X-API-Key header with your anky_ key. get one at https://anky.app/api/v1/register"
+                    "hint": "set X-API-Key header with your anky_ key. get one at https://poiesis.anky.app/api/v1/register"
                 })),
             )
                 .into_response();

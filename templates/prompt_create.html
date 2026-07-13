@@ -5,12 +5,12 @@
 {% block head %}
 <meta property="og:title" content="create a prompt — anky">
 <meta property="og:description" content="create a self-inquiry question. pay with USDC. share the link. let others write.">
-<meta property="og:image" content="https://anky.app/static/references/anky-1.png">
+<meta property="og:image" content="https://poiesis.anky.app/static/references/anky-1.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@jpfraneto">
 <meta name="twitter:title" content="create a prompt — anky">
 <meta name="twitter:description" content="create a self-inquiry question. share the link. let others write.">
-<meta name="twitter:image" content="https://anky.app/static/references/anky-1.png">
+<meta name="twitter:image" content="https://poiesis.anky.app/static/references/anky-1.png">
 <meta name="twitter:image:alt" content="anky — create a self-inquiry prompt">
 {% endblock %}
 
@@ -160,7 +160,7 @@
               var resultEl = document.getElementById('gen-result');
               resultEl.style.display = 'block';
               var imgHtml = p.image_url ? '<div class="gen-result-image" style="max-width:600px;"><img src="' + p.image_url + '" alt="prompt card" style="width:100%;aspect-ratio:2/1;object-fit:cover;" /></div>' : '';
-              var url = 'https://anky.app/prompt/' + data.prompt_id;
+              var url = 'https://poiesis.anky.app/prompt/' + data.prompt_id;
               resultEl.innerHTML = imgHtml +
                 '<div style="margin-top:16px;">' +
                   '<p style="color:#888;margin-bottom:8px;">share this link:</p>' +

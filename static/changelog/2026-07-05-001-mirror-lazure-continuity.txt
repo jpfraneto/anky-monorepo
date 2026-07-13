@@ -1,0 +1,66 @@
+2026-07-05 — mirror.anky.app: lazure rebuild + Continuity integration
+
+The mirror miniapp (templates/mirror_miniapp.html) was rebuilt to the approved
+visual direction (docs/MIRROR_DESIGN_SPEC.md + docs/ASSETS_ADDENDUM.md):
+
+- LazureGround under every screen: ground #120e1c + three drifting veils +
+  procedural grain at 3.5% + vignette. Per-screen pigment moods. Runtime FPS
+  sentinel drops veil-c (then veil-b) if the ground can't breathe at speed.
+- CeremonialFrame from frame_ornate.png with the addendum's measured
+  asymmetric insets (left 11.7% / right 8.4% / top 6.5% / bottom 8.9%) —
+  overlay compositing, not 9-slice.
+- SEALED screen rebuilt text-forward: no frame; the real reflection blurred
+  6px with 40% of glyphs deterministically scrambled from corpus_hash under a
+  drifting veil. Unseal is an upward drag (commit p>=0.55, live veil/underlight
+  tracking, haptics); quiet "unseal" button after 2 failed attempts or no
+  touch. Decode = 1.8s glyph-settle + blur-clear; POST /api/mirror/read fires
+  on decode completion; summon enables only on its 200.
+- UNSEALED renders on parchment (#e9dcc0/#3a2e24) — the only light surface in
+  the app. The gap line (the reflection's final line) sits under a hairline
+  gold rule with 24px clear space. The ceremonial frame materializes below,
+  220px, holding darkness, only after the gap line has been seen.
+- SUMMONING/RESULT share one locked 340px frame. Four-stage reveal:
+  underdrawing breathing -> plum/violet washes -> artifact resolving from
+  blur(24) -> 400ms gold pulse at eye-line + haptic. Failure state is ember
+  and still. Reload mid-summon resumes to SUMMONING with a status poll.
+- GALLERY rebuilt as a vertical scroll-snap slideshow (one mirror per
+  viewport, veil tinted from a canvas sample of each artifact, owner pfp as a
+  36px drifting satellite). No grids, no nav bar.
+- GIFT centers gift_envelope.png (its painted halo is the glow — no CSS glow).
+  Gifts are on-chain prepaid mints via Continuity.giftMirror.
+- INVITATION inline at RESULT bottom with the doorway motif and the app link.
+
+Continuity (ERC-721 MIRROR, Base mainnet,
+0x807218979b3d740d56290cea396877d09d5e6d09) is integrated end to end. The
+interface was verified against the deployed bytecode (typehash preimages
+matched on-chain constants):
+  MirrorClaim(address to,uint256 fid,string initialTokenURI,bytes32 reflectionHash,uint256 deadline)
+  MirrorGift(address sponsor,uint256 sponsorFid,uint256 giftedFid)  # no deadline
+  domain EIP712("Continuity","1"), BASE_PRICE 0.0037 ETH, HOLDER_PRICE half,
+  MAX_SUPPLY 888, mintSigner 0xdBA06B3300962b46CCe46630F53Ab017Bc75CC32.
+
+New backend surface (src/services/continuity.rs + src/routes/mirror.rs):
+- POST /api/mirror/claim-authorization — EIP-712 MirrorClaim signed by the
+  mintSigner; refuses (403) without a read record. Read-before-mint is
+  enforced cryptographically.
+- POST /api/mirror/gift-authorization — EIP-712 MirrorGift.
+- POST /api/mirror/claimed + GET /api/mirror/claim-status — claim records
+  (token_id parsed from the mint Transfer log client-side).
+- GET /api/mirror/metadata/initial/{reflection_id} — "mirror forming" JSON;
+  GET /api/mirror/metadata/final/{reflection_id} — revealed artifact JSON.
+- finalizeMirror(tokenId, finalURI, artifactHash) wired into the
+  artifact-ready event and the claim event (EIP-1559 tx from the signer
+  wallet; artifactHash = sha256 of the artifact PNG).
+- GET /api/og/{artifact_id}.png — server-side share image: og_plate.png +
+  the framed artifact at the addendum insets, cached under data/og/.
+- Summon without a read record now returns 403 (was 400).
+- /api/mirror/text now includes "read" so the client can resume the ritual.
+- Per-mirror share URLs (?a=<artifact_id>) get an injected fc:miniapp embed
+  pointing at the OG image (middleware/subdomain.rs).
+- Manifest: splash = seal medallion on #120e1c; accountAssociation preserved.
+- public/assets served at /assets/ui with immutable caching; doorway +
+  underdrawing re-encoded to WebP per the addendum.
+
+Env: CONTINUITY_MINT_SIGNER_KEY (mintSigner private key) gates the signer
+endpoints and finalization; without it they answer 503 honestly.
+Migration: 040_mirror_continuity_claims.sql (mirror_claims table).

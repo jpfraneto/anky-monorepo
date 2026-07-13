@@ -637,7 +637,7 @@ pub async fn story_deep_link_page(
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="A story from the Ankyverse">
 <meta property="og:type" content="article">
-<meta property="og:url" content="https://anky.app/story/{story_id}">
+<meta property="og:url" content="https://poiesis.anky.app/story/{story_id}">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Space+Mono:wght@400;700&display=swap');
   *{{margin:0;padding:0;box-sizing:border-box}}

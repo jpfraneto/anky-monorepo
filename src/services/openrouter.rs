@@ -6,6 +6,24 @@ use crate::services::streaming_text::StreamRenderBuffer;
 
 const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1/chat/completions";
 
+fn env_flag(name: &str) -> bool {
+    matches!(
+        std::env::var(name)
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+            .as_str(),
+        "1" | "true" | "yes" | "on"
+    )
+}
+
+fn cloud_text_allowed() -> bool {
+    env_flag("ANKY_ALLOW_CLOUD_TEXT") || env_flag("ANKY_ALLOW_CLOUD_AI")
+}
+
+fn cloud_vision_allowed() -> bool {
+    env_flag("ANKY_ALLOW_CLOUD_VISION") || env_flag("ANKY_ALLOW_CLOUD_AI")
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct OpenRouterMessage {
     pub role: String,
@@ -19,6 +37,162 @@ impl OpenRouterMessage {
             content: content.into(),
         }
     }
+}
+
+/// Cheap vision through OpenRouter. This is intentionally separate from text gates:
+/// ANKY_ALLOW_CLOUD_VISION may be true while ANKY_ALLOW_CLOUD_TEXT stays false.
+pub async fn call_openrouter_vision(
+    api_key: &str,
+    model: &str,
+    system: &str,
+    user_text: &str,
+    image_data_url: &str,
+    max_tokens: u32,
+    timeout_secs: u64,
+) -> Result<String> {
+    call_openrouter_vision_images(
+        api_key,
+        model,
+        system,
+        user_text,
+        &[image_data_url.to_string()],
+        max_tokens,
+        timeout_secs,
+    )
+    .await
+}
+
+pub async fn call_openrouter_vision_images(
+    api_key: &str,
+    model: &str,
+    system: &str,
+    user_text: &str,
+    image_data_urls: &[String],
+    max_tokens: u32,
+    timeout_secs: u64,
+) -> Result<String> {
+    if !cloud_vision_allowed() {
+        anyhow::bail!("OpenRouter vision disabled: set ANKY_ALLOW_CLOUD_VISION=true to permit cheap cloud vision");
+    }
+    if api_key.trim().is_empty() {
+        anyhow::bail!("OPENROUTER_API_KEY is not configured for vision");
+    }
+    if image_data_urls.is_empty() {
+        anyhow::bail!("OpenRouter vision needs at least one image");
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(timeout_secs))
+        .build()?;
+
+    let mut messages = Vec::new();
+    if !system.trim().is_empty() {
+        messages.push(serde_json::json!({"role":"system","content":system}));
+    }
+    let mut content = vec![serde_json::json!({"type": "text", "text": user_text})];
+    for image_data_url in image_data_urls {
+        content.push(serde_json::json!({"type": "image_url", "image_url": {"url": image_data_url}}));
+    }
+    messages.push(serde_json::json!({"role": "user", "content": content}));
+
+    let body = serde_json::json!({
+        "model": model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": 0.1
+    });
+
+    let resp = client
+        .post(OPENROUTER_URL)
+        .header("Authorization", format!("Bearer {}", api_key))
+        .header("Content-Type", "application/json")
+        .header("HTTP-Referer", "https://poiesis.anky.app")
+        .header("X-Title", "anky-vision")
+        .json(&body)
+        .send()
+        .await?;
+
+    if !resp.status().is_success() {
+        let status = resp.status();
+        let text = resp.text().await.unwrap_or_default();
+        anyhow::bail!("OpenRouter vision API error {}: {}", status, text);
+    }
+
+    let data: serde_json::Value = resp.json().await?;
+    let text = extract_content(
+        &data["choices"]
+            .get(0)
+            .and_then(|choice| choice.get("message"))
+            .and_then(|message| message.get("content"))
+            .cloned()
+            .unwrap_or(serde_json::Value::Null),
+    );
+    if text.trim().is_empty() {
+        anyhow::bail!("empty response from OpenRouter vision");
+    }
+    Ok(text)
+}
+
+pub async fn call_openrouter_vision_json(
+    api_key: &str,
+    model: &str,
+    system: &str,
+    user_text: &str,
+    image_data_url: &str,
+    max_tokens: u32,
+    timeout_secs: u64,
+) -> Result<serde_json::Value> {
+    let text = call_openrouter_vision(
+        api_key,
+        model,
+        system,
+        user_text,
+        image_data_url,
+        max_tokens,
+        timeout_secs,
+    )
+    .await?;
+    parse_jsonish(&text)
+}
+
+pub async fn call_openrouter_vision_images_json(
+    api_key: &str,
+    model: &str,
+    system: &str,
+    user_text: &str,
+    image_data_urls: &[String],
+    max_tokens: u32,
+    timeout_secs: u64,
+) -> Result<serde_json::Value> {
+    let text = call_openrouter_vision_images(
+        api_key,
+        model,
+        system,
+        user_text,
+        image_data_urls,
+        max_tokens,
+        timeout_secs,
+    )
+    .await?;
+    parse_jsonish(&text)
+}
+
+fn parse_jsonish(text: &str) -> Result<serde_json::Value> {
+    let trimmed = text.trim();
+    if let Ok(value) = serde_json::from_str(trimmed) {
+        return Ok(value);
+    }
+    let stripped = trimmed
+        .strip_prefix("```json")
+        .or_else(|| trimmed.strip_prefix("```"))
+        .map(|s| s.trim_end_matches("```").trim())
+        .unwrap_or(trimmed);
+    if let Ok(value) = serde_json::from_str(stripped) {
+        return Ok(value);
+    }
+    let start = stripped.find('{').ok_or_else(|| anyhow!("vision response did not contain JSON object"))?;
+    let end = stripped.rfind('}').ok_or_else(|| anyhow!("vision response did not contain JSON object end"))?;
+    Ok(serde_json::from_str(&stripped[start..=end])?)
 }
 
 #[derive(Debug, Clone, Default)]
@@ -58,6 +232,10 @@ pub async fn call_openrouter_messages(
     max_tokens: u32,
     timeout_secs: u64,
 ) -> Result<OpenRouterResult> {
+    if !cloud_text_allowed() {
+        anyhow::bail!("OpenRouter text disabled: set ANKY_ALLOW_CLOUD_TEXT=true to permit paid cloud text inference");
+    }
+
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs))
         .build()?;
@@ -72,7 +250,7 @@ pub async fn call_openrouter_messages(
         .post(OPENROUTER_URL)
         .header("Authorization", format!("Bearer {}", api_key))
         .header("Content-Type", "application/json")
-        .header("HTTP-Referer", "https://anky.app")
+        .header("HTTP-Referer", "https://poiesis.anky.app")
         .header("X-Title", "anky")
         .json(&body)
         .send()
@@ -120,6 +298,10 @@ pub async fn stream_openrouter_messages(
     timeout_secs: u64,
     tx: tokio::sync::mpsc::Sender<String>,
 ) -> Result<OpenRouterResult> {
+    if !cloud_text_allowed() {
+        anyhow::bail!("OpenRouter text disabled: set ANKY_ALLOW_CLOUD_TEXT=true to permit paid cloud text inference");
+    }
+
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(timeout_secs))
         .build()?;
@@ -136,7 +318,7 @@ pub async fn stream_openrouter_messages(
         .post(OPENROUTER_URL)
         .header("Authorization", format!("Bearer {}", api_key))
         .header("Content-Type", "application/json")
-        .header("HTTP-Referer", "https://anky.app")
+        .header("HTTP-Referer", "https://poiesis.anky.app")
         .header("X-Title", "anky")
         .json(&body)
         .send()

@@ -1,3 +1,5 @@
+#![recursion_limit = "256"]
+
 mod ankyverse;
 mod config;
 mod create_videos;
@@ -22,6 +24,116 @@ use crate::state::{AppState, GpuStatus};
 use std::collections::VecDeque;
 use std::sync::Arc;
 use tokio::sync::{broadcast, Mutex, RwLock};
+
+async fn process_reflection_job(
+    state: &AppState,
+    job: &crate::services::redis_queue::QueuedReflectionJob,
+) -> Result<(), AppError> {
+    let anky_id = &job.anky_id;
+    let id_short = &anky_id[..8.min(anky_id.len())];
+    let (writing_text, existing_reflection) = {
+        let db = crate::db::conn(&state.db)?;
+        let anky = db::queries::get_anky_by_id(&db, anky_id)?
+            .ok_or_else(|| AppError::NotFound("anky not found".to_string()))?;
+        (
+            anky.writing_text.unwrap_or_default(),
+            anky.reflection.unwrap_or_default(),
+        )
+    };
+
+    if !existing_reflection.trim().is_empty() {
+        state.emit_log(
+            "INFO",
+            "reflection_queue",
+            &format!("Reflection already exists for {}", id_short),
+        );
+        let _ = crate::routes::writing::maybe_enqueue_protocol_processing_for_anky(
+            state,
+            anky_id,
+            &writing_text,
+        )
+        .await;
+        return Ok(());
+    }
+
+    if writing_text.trim().is_empty() {
+        return Err(AppError::BadRequest(
+            "no writing text found for reflection job".to_string(),
+        ));
+    }
+
+    let memory_ctx = if let Some(uid) = job.user_id.as_deref() {
+        if crate::services::honcho::is_configured(&state.config) {
+            tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                crate::services::honcho::get_peer_context(
+                    &state.config.honcho_api_key,
+                    &state.config.honcho_workspace_id,
+                    uid,
+                ),
+            )
+            .await
+            .ok()
+            .and_then(|r| r.ok())
+            .flatten()
+            .map(|h| format!("## What you know about this person\n{}", h))
+            .unwrap_or_default()
+        } else {
+            String::new()
+        }
+    } else {
+        String::new()
+    };
+
+    state.emit_log(
+        "INFO",
+        "reflection_queue",
+        &format!(
+            "Generating durable reflection for {} (attempt #{})",
+            id_short,
+            job.retry_count + 1
+        ),
+    );
+
+    let result = tokio::time::timeout(
+        std::time::Duration::from_secs(240),
+        crate::services::claude::generate_title_and_reflection_with_memory(
+            &state.config.anthropic_api_key,
+            &writing_text,
+            &memory_ctx,
+        ),
+    )
+    .await
+    .map_err(|_| AppError::Internal("reflection job timed out".to_string()))??;
+
+    let (title, reflection) = crate::services::claude::parse_title_reflection(&result.text);
+    {
+        let db = crate::db::conn(&state.db)?;
+        db::queries::update_anky_title_reflection(&db, anky_id, &title, &reflection)?;
+        let _ = db::queries::insert_cost_record(
+            &db,
+            "reflection_queue",
+            "durable-reflection",
+            result.input_tokens,
+            result.output_tokens,
+            crate::pipeline::cost::estimate_claude_cost(result.input_tokens, result.output_tokens),
+            Some(anky_id),
+        );
+    }
+
+    crate::routes::writing::maybe_enqueue_protocol_processing_for_anky(
+        state,
+        anky_id,
+        &writing_text,
+    )
+    .await?;
+    state.emit_log(
+        "INFO",
+        "reflection_queue",
+        &format!("Durable reflection saved for {}", id_short),
+    );
+    Ok(())
+}
 
 async fn process_gpu_job(state: &AppState, job: &state::GpuJob) -> Result<(), AppError> {
     match job {
@@ -167,32 +279,56 @@ async fn gpu_job_worker(state: AppState) {
                 &format!("GPU job {} failed: {}", &job.id[..8.min(job.id.len())], e),
             );
 
-            if let state::GpuJob::AnkyImage { anky_id, .. } = &job.job {
-                if let Ok(conn) = crate::db::conn(&state.db) {
-                    let _ = db::queries::mark_anky_failed(&conn, anky_id);
-                }
-            }
-
-            if let state::GpuJob::NowPromptImage { now_id, .. } = &job.job {
-                if let Ok(conn) = crate::db::conn(&state.db) {
-                    let _ = db::queries::update_now_image(&conn, now_id, "failed", None);
-                }
-            }
-
-            if let Err(fail_err) =
-                crate::services::redis_queue::fail_job(&state.config.redis_url, &job).await
+            if let state::GpuJob::AnkyImage { anky_id, .. }
+            | state::GpuJob::AnkyImageFromPrompt { anky_id, .. } = &job.job
             {
-                state.emit_log(
+                if let Ok(conn) = crate::db::conn(&state.db) {
+                    let _ = db::queries::update_anky_status(&conn, anky_id, "pending");
+                }
+            }
+
+            match crate::services::redis_queue::retry_job(
+                &state.config.redis_url,
+                &job,
+                &e.to_string(),
+            )
+            .await
+            {
+                Ok(delay) => state.emit_log(
+                    "WARN",
+                    "gpu_queue",
+                    &format!(
+                        "GPU job {} scheduled for retry in {}s",
+                        &job.id[..8.min(job.id.len())],
+                        delay
+                    ),
+                ),
+                Err(retry_err) => state.emit_log(
                     "ERROR",
                     "gpu_queue",
                     &format!(
-                        "Redis fail handler failed for {}: {}",
-                        &job.id[..8],
-                        fail_err
+                        "Redis retry handler failed for {}: {}",
+                        &job.id[..8.min(job.id.len())],
+                        retry_err
                     ),
-                );
+                ),
             }
             continue;
+        }
+
+        if let state::GpuJob::AnkyImage { user_id, .. }
+        | state::GpuJob::AnkyImageFromPrompt { user_id, .. } = &job.job
+        {
+            if let Err(e) =
+                crate::services::push_scheduler::send_image_ready_notification(&state, user_id)
+                    .await
+            {
+                state.emit_log(
+                    "ERROR",
+                    "push",
+                    &format!("image-ready notification failed: {}", e),
+                );
+            }
         }
 
         if let Err(e) =
@@ -201,7 +337,81 @@ async fn gpu_job_worker(state: AppState) {
             state.emit_log(
                 "ERROR",
                 "gpu_queue",
-                &format!("Redis completion failed for {}: {}", &job.id[..8], e),
+                &format!(
+                    "Redis completion failed for {}: {}",
+                    &job.id[..8.min(job.id.len())],
+                    e
+                ),
+            );
+        }
+    }
+}
+
+async fn reflection_job_worker(state: AppState) {
+    loop {
+        let dequeued =
+            match crate::services::redis_queue::dequeue_reflection_job(&state.config.redis_url)
+                .await
+            {
+                Ok(job) => job,
+                Err(e) => {
+                    state.emit_log(
+                        "ERROR",
+                        "reflection_queue",
+                        &format!("Redis reflection dequeue failed: {}", e),
+                    );
+                    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                    continue;
+                }
+            };
+
+        let Some(job) = dequeued else {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            continue;
+        };
+
+        if let Err(e) = process_reflection_job(&state, &job).await {
+            match crate::services::redis_queue::retry_reflection_job(
+                &state.config.redis_url,
+                &job,
+                &e.to_string(),
+            )
+            .await
+            {
+                Ok(delay) => state.emit_log(
+                    "WARN",
+                    "reflection_queue",
+                    &format!(
+                        "Reflection job {} scheduled for retry in {}s",
+                        &job.id[..8.min(job.id.len())],
+                        delay
+                    ),
+                ),
+                Err(retry_err) => state.emit_log(
+                    "ERROR",
+                    "reflection_queue",
+                    &format!(
+                        "Reflection retry handler failed for {}: {}",
+                        &job.id[..8.min(job.id.len())],
+                        retry_err
+                    ),
+                ),
+            }
+            continue;
+        }
+
+        if let Err(e) =
+            crate::services::redis_queue::complete_reflection_job(&state.config.redis_url, &job.id)
+                .await
+        {
+            state.emit_log(
+                "ERROR",
+                "reflection_queue",
+                &format!(
+                    "Redis reflection completion failed for {}: {}",
+                    &job.id[..8.min(job.id.len())],
+                    e
+                ),
             );
         }
     }
@@ -296,8 +506,14 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    // Start GPU job worker — drains Redis pro queue before free queue.
+    // Start durable reflection + GPU workers. Reflection completion enqueues image generation.
     if start_worker {
+        let reflection_state = state.clone();
+        tokio::spawn(async move {
+            reflection_job_worker(reflection_state).await;
+        });
+        tracing::info!("Durable reflection job worker spawned");
+
         let worker_state = state.clone();
         tokio::spawn(async move {
             gpu_job_worker(worker_state).await;
@@ -741,9 +957,10 @@ async fn main() -> anyhow::Result<()> {
         }
         // Small delay to let server start first
         tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        let webhook_url = cfg.public_url("/webhooks/farcaster");
         match services::neynar::ensure_webhook(
             &cfg.neynar_api_key,
-            "https://anky.app/webhooks/farcaster",
+            &webhook_url,
             cfg.farcaster_bot_fid,
         )
         .await
@@ -817,7 +1034,7 @@ async fn main() -> anyhow::Result<()> {
             return;
         }
 
-        // Ensure the @ankydotapp mention filter rule exists
+        // Ensure the @ankytheapp mention filter rule exists
         match services::x_bot::ensure_mention_rule(&bearer).await {
             Ok(_) => tracing::info!("X stream rule ready"),
             Err(e) => {

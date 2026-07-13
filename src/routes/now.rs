@@ -78,7 +78,7 @@ pub async fn create_now(
     let _ = crate::services::redis_queue::enqueue_job(&state.config.redis_url, &job, false).await;
 
     // Generate QR code
-    let qr_url = format!("https://anky.app/n/{}", slug);
+    let qr_url = format!("https://poiesis.anky.app/n/{}", slug);
     let qr_svg = super::qr_auth::render_qr_svg(&qr_url)?;
 
     state.emit_log(
@@ -147,7 +147,7 @@ pub async fn get_now(
         .map(|p| format!("/images/{}", p));
 
     // QR code (generated on the fly)
-    let qr_url = format!("https://anky.app/n/{}", now.slug);
+    let qr_url = format!("https://poiesis.anky.app/n/{}", now.slug);
     let qr_svg = super::qr_auth::render_qr_svg(&qr_url).ok();
 
     Ok(Json(json!({
@@ -301,7 +301,7 @@ pub async fn now_page(
 
     let sessions = queries::get_now_sessions(&db, &now.id)?;
 
-    let qr_url = format!("https://anky.app/n/{}", now.slug);
+    let qr_url = format!("https://poiesis.anky.app/n/{}", now.slug);
     let qr_svg = super::qr_auth::render_qr_svg(&qr_url).unwrap_or_default();
 
     let mut ctx = tera::Context::new();

@@ -7,12 +7,12 @@
   "frame": {
     "version": "1",
     "name": "anky",
-    "iconUrl": "https://anky.app/static/icon-192.png",
-    "homeUrl": "https://anky.app",
-    "imageUrl": "https://anky.app/image.png",
+    "iconUrl": "https://poiesis.anky.app/static/icon-192.png",
+    "homeUrl": "https://poiesis.anky.app",
+    "imageUrl": "https://poiesis.anky.app/image.png",
     "buttonTitle": "open anky",
-    "splashImageUrl": "https://anky.app/splash.png",
+    "splashImageUrl": "https://poiesis.anky.app/splash.png",
     "splashBackgroundColor": "#000000",
-    "webhookUrl": "https://anky.app/api/webhook"
+    "webhookUrl": "https://poiesis.anky.app/api/webhook"
   }
 }

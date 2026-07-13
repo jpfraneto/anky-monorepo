@@ -4,7 +4,12 @@ use axum::extract::State;
 use axum::response::sse::{Event, Sse};
 use axum::response::{Html, Json};
 use futures::stream::Stream;
+use serde_json::json;
 use std::convert::Infallible;
+
+const MIRROR_MAX_SUPPLY: i64 = 888;
+const MIRROR_IMAGE_ESTIMATE_USD: f64 = 0.04;
+const MIRROR_FULL_PRICE_ETH: f64 = 0.0037;
 
 pub async fn dashboard(State(state): State<AppState>) -> Result<Html<String>, AppError> {
     let gpu = state.gpu_status.read().await;
@@ -37,8 +42,107 @@ pub async fn dashboard(State(state): State<AppState>) -> Result<Html<String>, Ap
     let mut ctx = tera::Context::new();
     ctx.insert("gpu_status", &gpu.to_string());
     ctx.insert("summaries", &summaries);
+    ctx.insert("mirror_stats", &build_mirror_stats(&state)?);
     let html = state.tera.render("dashboard.html", &ctx)?;
     Ok(Html(html))
+}
+
+fn count_i64(conn: &crate::db::Connection, sql: &str) -> i64 {
+    conn.query_row(sql, crate::params![], |row| row.get::<_, i64>(0))
+        .unwrap_or(0)
+}
+
+fn sum_f64(conn: &crate::db::Connection, sql: &str) -> f64 {
+    conn.query_row(sql, crate::params![], |row| row.get::<_, f64>(0))
+        .unwrap_or(0.0)
+}
+
+fn build_mirror_stats(state: &AppState) -> Result<serde_json::Value, AppError> {
+    let db = crate::db::conn(&state.db)?;
+
+    let reflections_total = count_i64(&db, "SELECT COUNT(*) FROM mirror_text_reflections");
+    let artifacts_total = count_i64(&db, "SELECT COUNT(*) FROM mirror_artifacts");
+    let artifacts_ready = count_i64(
+        &db,
+        "SELECT COUNT(*) FROM mirror_artifacts WHERE image_path IS NOT NULL",
+    );
+    let unique_fids = count_i64(
+        &db,
+        "SELECT COUNT(DISTINCT fid) FROM mirror_text_reflections",
+    );
+    let notifications = count_i64(&db, "SELECT COUNT(*) FROM farcaster_notification_tokens");
+    let minted_total = crate::db::queries::count_minted_mirrors(&db).unwrap_or(0);
+    let remaining = (MIRROR_MAX_SUPPLY - minted_total).max(0);
+
+    let tracked_image_cost = sum_f64(
+        &db,
+        "SELECT COALESCE(SUM(cost_usd), 0) FROM cost_records WHERE service = 'openai_image' AND model = 'gpt-image-2' AND related_id IN (SELECT id FROM mirror_artifacts)",
+    );
+    let tracked_total_cost = sum_f64(&db, "SELECT COALESCE(SUM(cost_usd), 0) FROM cost_records");
+    let tracked_revenue_usd = sum_f64(&db, "SELECT COALESCE(SUM(amount_usd), 0) FROM generation_records WHERE status IN ('completed', 'complete', 'paid', 'success')");
+    let untracked_ready_images = count_i64(
+        &db,
+        "SELECT COUNT(*) FROM mirror_artifacts a WHERE a.image_path IS NOT NULL AND NOT EXISTS (SELECT 1 FROM cost_records c WHERE c.related_id = a.id AND c.service = 'openai_image')",
+    );
+    let estimated_untracked_image_cost = untracked_ready_images as f64 * MIRROR_IMAGE_ESTIMATE_USD;
+    let estimated_total_mirror_image_cost = tracked_image_cost + estimated_untracked_image_cost;
+    let estimated_mirror_revenue_eth = minted_total as f64 * MIRROR_FULL_PRICE_ETH;
+
+    let recent_artifacts: Vec<serde_json::Value> = {
+        let mut stmt = db.prepare(
+            "SELECT a.id, a.fid, COALESCE(t.username, ''), a.image_model, a.image_path, a.created_at,
+                    COALESCE((SELECT SUM(c.cost_usd) FROM cost_records c WHERE c.related_id = a.id), 0)
+             FROM mirror_artifacts a
+             LEFT JOIN mirror_text_reflections t ON t.id = a.reflection_id
+             ORDER BY a.created_at DESC
+             LIMIT 8",
+        )?;
+        let rows = stmt.query_map(crate::params![], |row| {
+            Ok(json!({
+                "id": row.get::<_, String>(0)?,
+                "fid": row.get::<_, i64>(1)?,
+                "username": row.get::<_, String>(2)?,
+                "image_model": row.get::<_, Option<String>>(3)?,
+                "image_path": row.get::<_, Option<String>>(4)?,
+                "created_at": row.get::<_, String>(5)?,
+                "cost_usd": row.get::<_, f64>(6)?,
+            }))
+        })?;
+        rows.filter_map(|r| r.ok()).collect()
+    };
+
+    Ok(json!({
+        "mirror": {
+            "reflections_total": reflections_total,
+            "artifacts_total": artifacts_total,
+            "artifacts_ready": artifacts_ready,
+            "unique_fids": unique_fids,
+            "notifications_enabled": notifications,
+            "minted_total": minted_total,
+            "max_supply": MIRROR_MAX_SUPPLY,
+            "remaining": remaining,
+            "collection_fill_pct": if MIRROR_MAX_SUPPLY > 0 { (minted_total as f64 / MIRROR_MAX_SUPPLY as f64) * 100.0 } else { 0.0 },
+        },
+        "money": {
+            "tracked_revenue_usd": tracked_revenue_usd,
+            "tracked_total_cost_usd": tracked_total_cost,
+            "tracked_mirror_image_cost_usd": tracked_image_cost,
+            "estimated_untracked_mirror_image_cost_usd": estimated_untracked_image_cost,
+            "estimated_total_mirror_image_cost_usd": estimated_total_mirror_image_cost,
+            "untracked_ready_images": untracked_ready_images,
+            "mirror_image_estimate_usd_each": MIRROR_IMAGE_ESTIMATE_USD,
+            "estimated_mirror_revenue_eth_at_full_price": estimated_mirror_revenue_eth,
+            "mirror_full_price_eth": MIRROR_FULL_PRICE_ETH,
+        },
+        "recent_artifacts": recent_artifacts,
+    }))
+}
+
+/// GET /dashboard/stats — operator stats for miniapp/accounting widgets.
+pub async fn dashboard_stats(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    Ok(Json(build_mirror_stats(&state)?))
 }
 
 pub async fn dashboard_logs(

@@ -33,6 +33,58 @@ pub async fn start_scheduler(state: AppState) -> anyhow::Result<()> {
     Ok(())
 }
 
+pub async fn send_image_ready_notification(state: &AppState, user_id: &str) -> anyhow::Result<()> {
+    let apns_client = match apns::build_client(&state.config) {
+        Some(c) => c,
+        None => return Ok(()),
+    };
+    let bundle_id = state.config.apns_bundle_id.clone();
+    if bundle_id.is_empty() {
+        return Ok(());
+    }
+
+    let tokens = {
+        let db = crate::db::conn(&state.db)?;
+        queries::get_device_tokens_for_user(&db, user_id)?
+    };
+
+    if tokens.is_empty() {
+        tracing::info!(
+            "No device tokens for image-ready notification user {}",
+            &user_id[..8.min(user_id.len())]
+        );
+        return Ok(());
+    }
+
+    for token in tokens {
+        if let Err(e) = apns::send_push(
+            &apns_client,
+            &token,
+            &bundle_id,
+            "anky",
+            "your mirror is ready.",
+        )
+        .await
+        {
+            tracing::error!(
+                "Image-ready push failed for user {}: {}",
+                &user_id[..8.min(user_id.len())],
+                e
+            );
+        }
+    }
+
+    state.emit_log(
+        "INFO",
+        "push",
+        &format!(
+            "Image-ready notification sent for user {}",
+            &user_id[..8.min(user_id.len())]
+        ),
+    );
+    Ok(())
+}
+
 async fn send_daily_notifications(state: &AppState) -> anyhow::Result<()> {
     let apns_client = match apns::build_client(&state.config) {
         Some(c) => c,

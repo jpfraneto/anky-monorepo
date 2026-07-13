@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ANKY | Covenant v2</title>
+  <meta name="theme-color" content="#0a0a0a" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; min-height: 100dvh;
+      background: #0a0a0a; color: #e0e0e0;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    :root { --app-vh: 100dvh; }
+
+    .app {
+      display: flex; flex-direction: column;
+      height: 100dvh; width: 100%;
+      max-width: 640px; margin: 0 auto;
+      background: #0a0a0a;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      flex-shrink: 0;
+      padding: 16px 16px 0 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(255,255,255,0.2);
+    }
+    .header-progress {
+      font-size: 11px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: rgba(255,255,255,0.15);
+    }
+
+    /* ── QUESTION AREA ── */
+    .question-area {
+      flex-shrink: 0;
+      padding: 8px 16px 0 16px;
+      transition: opacity 0.4s, transform 0.3s;
+    }
+    .question-area.fading {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    .question-number {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(179,102,255,0.4);
+      margin-bottom: 8px;
+    }
+    .question-text {
+      font-size: 17px;
+      line-height: 1.6;
+      color: #b366ff;
+      font-style: italic;
+      transition: opacity 0.3s;
+    }
+    .question-area.faded .question-text {
+      font-size: 13px;
+      color: rgba(179,102,255,0.3);
+    }
+
+    /* ── TEXTAREA ── */
+    .writing-textarea {
+      flex: 1;
+      min-height: 0;
+      margin: 12px 16px 0 16px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      font-size: 18px;
+      line-height: 1.8;
+      color: #e8e0f0;
+      font-family: system-ui, -apple-system, sans-serif;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      caret-color: #b366ff;
+      overflow-y: auto;
+      letter-spacing: 0.01em;
+    }
+    .writing-textarea::placeholder {
+      color: rgba(179,102,255,0.2);
+    }
+    .writing-textarea::-webkit-scrollbar { width: 0; }
+
+    /* ── IDLE BAR ── */
+    .idle-bar-wrap {
+      flex-shrink: 0;
+      height: 3px;
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+    }
+    .idle-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff9a3d 0%, #ff4444 100%);
+      transition: width 0.1s linear;
+      opacity: 0;
+      margin-left: auto;
+    }
+    .idle-bar-fill.warning {
+      opacity: 1;
+      box-shadow: 0 0 12px rgba(255, 92, 68, 0.35);
+    }
+
+    /* ── BOTTOM BAR ── */
+    .bottom-bar {
+      flex-shrink: 0;
+      padding: 8px 16px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Chakra progress bar */
+    .chakra-bar {
+      height: 3px;
+      width: 100%;
+      background: #1a1a1a;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .chakra-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    .bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+    }
+    .timer {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 18px;
+      color: #666;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer.past-zero { color: #c4a0ff; }
+
+    .word-count {
+      font-size: 12px;
+      color: rgba(255,255,255,0.2);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    .bottom-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .next-btn {
+      background: linear-gradient(135deg, #b366ff, #7b2ff7);
+      color: #fff;
+      border: none;
+      border-radius: 24px;
+      padding: 10px 28px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 0.06em;
+      text-transform: lowercase;
+      box-shadow: 0 0 20px rgba(123, 47, 247, 0.3);
+      display: none;
+    }
+    .next-btn.visible {
+      display: block;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .next-btn:hover {
+      box-shadow: 0 0 30px rgba(123, 47, 247, 0.5);
+      transform: translateY(-1px);
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(123, 47, 247, 0.3); }
+      50% { box-shadow: 0 0 35px rgba(179, 102, 255, 0.5); }
+    }
+
+    /* ── INTRO SCREEN ── */
+    .intro-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100dvh;
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .intro-screen h1 {
+      font-size: 28px;
+      font-weight: 300;
+      color: rgba(255,255,255,0.9);
+      margin-bottom: 8px;
+      letter-spacing: 0.04em;
+    }
+    .intro-screen .subtitle {
+      font-size: 14px;
+      color: rgba(179,102,255,0.6);
+      margin-bottom: 40px;
+      font-style: italic;
+    }
+    .intro-screen .rules {
+      font-size: 13px;
+      line-height: 2;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 48px;
+      max-width: 360px;
+    }
+    .intro-screen .rules li {
+      list-style: none;
+    }
+    .intro-screen .rules li::before {
+      content: '— ';
+      color: rgba(179,102,255,0.4);
+    }
+    .start-btn {
+      background: transparent;
+      border: 1px solid rgba(179,102,255,0.3);
+      color: rgba(179,102,255,0.8);
+      border-radius: 24px;
+      padding: 14px 48px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 0.06em;
+    }
+    .start-btn:hover {
+      background: rgba(179,102,255,0.1);
+      border-color: rgba(179,102,255,0.5);
+    }
+
+    /* ── COMPLETE SCREEN ── */
+    .complete-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100dvh;
+      padding: 40px 24px;
+      overflow-y: auto;
+    }
+    .complete-screen.visible {
+      display: flex;
+    }
+    .complete-screen h1 {
+      font-size: 24px;
+      font-weight: 300;
+      color: rgba(255,255,255,0.9);
+      margin-bottom: 8px;
+    }
+    .complete-screen .subtitle {
+      font-size: 13px;
+      color: rgba(179,102,255,0.5);
+      margin-bottom: 32px;
+      font-style: italic;
+    }
+
+    .covenant-review {
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 32px;
+    }
+    .covenant-section {
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .covenant-section:last-child { border-bottom: none; }
+    .covenant-section .q-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(179,102,255,0.4);
+      margin-bottom: 6px;
+    }
+    .covenant-section .q-text {
+      font-size: 14px;
+      color: rgba(179,102,255,0.6);
+      font-style: italic;
+      margin-bottom: 10px;
+    }
+    .covenant-section .a-text {
+      font-size: 15px;
+      line-height: 1.7;
+      color: rgba(255,255,255,0.6);
+      white-space: pre-wrap;
+    }
+    .covenant-section .a-meta {
+      font-size: 11px;
+      color: rgba(255,255,255,0.15);
+      margin-top: 6px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    .export-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .export-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.4);
+      border-radius: 24px;
+      padding: 12px 36px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+      max-width: 300px;
+      text-align: center;
+    }
+    .export-btn:hover {
+      border-color: rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.7);
+    }
+
+    /* ── PAUSE OVERLAY ── */
+    .pause-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10,10,10,0.95);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .pause-overlay.visible {
+      display: flex;
+    }
+    .pause-overlay h2 {
+      font-size: 18px;
+      font-weight: 300;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 12px;
+    }
+    .pause-overlay p {
+      font-size: 13px;
+      color: rgba(255,255,255,0.3);
+      margin-bottom: 24px;
+      max-width: 320px;
+      line-height: 1.6;
+    }
+    .pause-actions {
+      display: flex;
+      gap: 12px;
+    }
+    .pause-btn {
+      border-radius: 24px;
+      padding: 12px 32px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      letter-spacing: 0.04em;
+    }
+    .pause-btn.continue {
+      background: rgba(179,102,255,0.15);
+      color: rgba(179,102,255,0.8);
+      border: 1px solid rgba(179,102,255,0.2);
+    }
+    .pause-btn.finish {
+      background: linear-gradient(135deg, #b366ff, #7b2ff7);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(123, 47, 247, 0.3);
+    }
+    .pause-btn:hover { transform: translateY(-1px); }
+
+    /* Scrollable state */
+    .scrollable { overflow: visible !important; height: auto !important; }
+    body.scrollable { overflow: auto !important; height: auto !important; }
+  </style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- INTRO -->
+  <div class="intro-screen" id="introScreen">
+    <h1>Covenant v2</h1>
+    <div class="subtitle">Five questions. Five answers. No backspace.</div>
+    <ul class="rules">
+      <li>Write forward only — no backspace, no delete</li>
+      <li>No editing, no going back, no newlines</li>
+      <li>Each question is one continuous stream</li>
+      <li>8 seconds of silence = pause</li>
+      <li>You can continue or finish each section</li>
+    </ul>
+    <button class="start-btn" id="startBtn">begin</button>
+  </div>
+
+  <!-- WRITING -->
+  <div id="writingScreen" style="display:none;">
+    <div class="header">
+      <div class="header-title">Covenant v2</div>
+      <div class="header-progress" id="headerProgress">1 / 5</div>
+    </div>
+
+    <div class="question-area" id="questionArea">
+      <div class="question-number" id="questionNumber"></div>
+      <div class="question-text" id="questionText"></div>
+    </div>
+
+    <textarea
+      class="writing-textarea"
+      id="writingArea"
+      placeholder="start typing..."
+      autofocus
+      spellcheck="false"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+    ></textarea>
+
+    <div class="idle-bar-wrap">
+      <div class="idle-bar-fill" id="idleBarFill"></div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="chakra-bar">
+        <div class="chakra-fill" id="chakraFill"></div>
+      </div>
+      <div class="bottom-row">
+        <div class="timer" id="timer">0:00</div>
+        <div class="word-count" id="wordCount">0w</div>
+        <div class="bottom-actions">
+          <button class="next-btn" id="nextBtn">done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="pause-overlay" id="pauseOverlay">
+    <h2>you've stopped</h2>
+    <p id="pauseMessage">Continue writing or finish this question.</p>
+    <div class="pause-actions">
+      <button class="pause-btn continue" id="pauseContinue">continue</button>
+      <button class="pause-btn finish" id="pauseFinish">finish</button>
+    </div>
+  </div>
+
+  <!-- COMPLETE -->
+  <div class="complete-screen" id="completeScreen">
+    <h1>Covenant v2</h1>
+    <div class="subtitle">All five answers. The full text.</div>
+    <div class="covenant-review" id="covenantReview"></div>
+    <div class="export-actions">
+      <button class="export-btn" id="copyBtn">copy to clipboard</button>
+      <button class="export-btn" id="downloadBtn">download .txt</button>
+      <button class="export-btn" id="resetBtn">start over</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── QUESTIONS ──
+  const QUESTIONS = [
+    {
+      label: 'Question 1',
+      text: 'What is Anky? Not the marketing version. The honest one.'
+    },
+    {
+      label: 'Question 2',
+      text: 'What does the token do? So nobody thinks it\'s an investment.'
+    },
+    {
+      label: 'Question 3',
+      text: 'Who controls the money? So nobody thinks it\'s a rug.'
+    },
+    {
+      label: 'Question 4',
+      text: 'What happens to my writing? Privacy. The core promise.'
+    },
+    {
+      label: 'Question 5',
+      text: 'What will Anky never do? The line in the sand.'
+    }
+  ];
+
+  // ── REJECTED KEYS (same as Anky core constraint) ──
+  const REJECTED_KEYS = new Set([
+    'Backspace', 'Delete',
+    'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+    'Enter', 'Tab'
+  ]);
+
+  // ── CHAKRA COLORS (8 kingdoms) ──
+  const CHAKRA_COLORS = [
+    '#ff4444', '#ff8844', '#ffcc44', '#44cc44',
+    '#44aaff', '#6644ff', '#aa44ff', '#ff44aa'
+  ];
+
+  // ── STATE ──
+  const IDLE_TIMEOUT = 8;
+  const IDLE_VISIBLE_AFTER = 3;
+
+  let currentQuestion = 0;
+  let state = 'intro'; // intro | writing | paused | complete
+  let sessionStarted = null;
+  let lastInputAt = null;
+  let activeTime = 0;
+  let pausedAtActive = 0;
+  let tickInterval = null;
+
+  // Per-question answers
+  let answers = [];
+
+  // ── DOM REFS ──
+  const introScreen = document.getElementById('introScreen');
+  const writingScreen = document.getElementById('writingScreen');
+  const completeScreen = document.getElementById('completeScreen');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const questionArea = document.getElementById('questionArea');
+  const questionNumber = document.getElementById('questionNumber');
+  const questionText = document.getElementById('questionText');
+  const writingArea = document.getElementById('writingArea');
+  const idleBarFill = document.getElementById('idleBarFill');
+  const chakraFill = document.getElementById('chakraFill');
+  const timerEl = document.getElementById('timer');
+  const wordCountEl = document.getElementById('wordCount');
+  const headerProgress = document.getElementById('headerProgress');
+  const nextBtn = document.getElementById('nextBtn');
+  const startBtn = document.getElementById('startBtn');
+  const pauseContinue = document.getElementById('pauseContinue');
+  const pauseFinish = document.getElementById('pauseFinish');
+  const pauseMessage = document.getElementById('pauseMessage');
+  const covenantReview = document.getElementById('covenantReview');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  // ── INTRO ──
+  startBtn.addEventListener('click', function() {
+    introScreen.style.display = 'none';
+    writingScreen.style.display = 'block';
+    currentQuestion = 0;
+    answers = [];
+    loadQuestion(0);
+  });
+
+  // ── LOAD QUESTION ──
+  function loadQuestion(index) {
+    currentQuestion = index;
+    const q = QUESTIONS[index];
+    questionNumber.textContent = q.label + ' of ' + QUESTIONS.length;
+    questionText.textContent = q.text;
+    questionArea.classList.remove('fading', 'faded');
+    writingArea.value = '';
+    writingArea.placeholder = 'start typing...';
+    headerProgress.textContent = (index + 1) + ' / ' + QUESTIONS.length;
+    nextBtn.classList.remove('visible');
+    idleBarFill.style.width = '0%';
+    idleBarFill.classList.remove('warning');
+
+    // Reset timer
+    sessionStarted = null;
+    lastInputAt = null;
+    activeTime = 0;
+    pausedAtActive = 0;
+    timerEl.textContent = '0:00';
+    timerEl.classList.remove('past-zero');
+    wordCountEl.textContent = '0w';
+    chakraFill.style.width = '0%';
+
+    if (tickInterval) clearInterval(tickInterval);
+    tickInterval = null;
+    state = 'ready';
+
+    writingArea.focus();
+  }
+
+  // ── BEGIN SESSION ──
+  function beginSession() {
+    if (state !== 'ready') return;
+    state = 'writing';
+    sessionStarted = Date.now();
+    lastInputAt = Date.now();
+    questionArea.classList.add('faded');
+    tickInterval = setInterval(tick, 100);
+  }
+
+  // ── RESUME FROM PAUSE ──
+  function resumeFromPause() {
+    if (state !== 'paused') return;
+    state = 'writing';
+    sessionStarted = Date.now() - pausedAtActive * 1000;
+    lastInputAt = Date.now();
+    pauseOverlay.classList.remove('visible');
+    nextBtn.classList.remove('visible');
+    idleBarFill.style.width = '0%';
+    idleBarFill.classList.remove('warning');
+    tickInterval = setInterval(tick, 100);
+  }
+
+  // ── PAUSE ──
+  function pauseSession() {
+    state = 'paused';
+    pausedAtActive = activeTime;
+    clearInterval(tickInterval);
+    tickInterval = null;
+
+    idleBarFill.style.width = '100%';
+    idleBarFill.classList.add('warning');
+
+    const words = writingArea.value.trim() ? writingArea.value.trim().split(/\s+/).length : 0;
+    const mins = Math.floor(activeTime / 60);
+    const secs = Math.floor(activeTime % 60);
+    const timeStr = mins + 'm ' + secs + 's';
+
+    if (currentQuestion < QUESTIONS.length - 1) {
+      pauseMessage.textContent = words + ' words. ' + timeStr + '. Continue writing or move to the next question.';
+      pauseMessage.querySelector('.pause-finish-label') && (pauseMessage.querySelector('.pause-finish-label').textContent = 'next');
+    } else {
+      pauseMessage.textContent = words + ' words. ' + timeStr + '. Continue writing or finish the covenant.';
+    }
+
+    pauseOverlay.classList.add('visible');
+  }
+
+  // ── TICK ──
+  function tick() {
+    if (state !== 'writing') return;
+    const now = Date.now();
+    activeTime = (now - sessionStarted) / 1000;
+    const idleElapsed = (now - lastInputAt) / 1000;
+
+    // Idle bar
+    if (idleElapsed > IDLE_VISIBLE_AFTER && writingArea.value.length > 0) {
+      const idleProgress = Math.min((idleElapsed - IDLE_VISIBLE_AFTER) / (IDLE_TIMEOUT - IDLE_VISIBLE_AFTER), 1);
+      idleBarFill.style.width = (idleProgress * 100) + '%';
+      idleBarFill.classList.add('warning');
+    } else {
+      idleBarFill.style.width = '0%';
+      idleBarFill.classList.remove('warning');
+    }
+
+    // Pause at idle timeout
+    if (idleElapsed >= IDLE_TIMEOUT && writingArea.value.length > 0) {
+      pauseSession();
+      return;
+    }
+
+    updateTimer();
+    updateChakra();
+    updateWordCount();
+  }
+
+  function updateTimer() {
+    const mins = Math.floor(activeTime / 60);
+    const secs = Math.floor(activeTime % 60);
+    timerEl.textContent = mins + ':' + String(secs).padStart(2, '0');
+  }
+
+  function updateChakra() {
+    // Use a 5-minute target for covenant sections (not full 8 min)
+    const TARGET = 300;
+    const progress = Math.min(activeTime / TARGET, 1);
+    const colorIdx = Math.min(Math.floor(progress * 8), 7);
+    const stops = [];
+    for (let i = 0; i <= colorIdx; i++) stops.push(CHAKRA_COLORS[i]);
+    chakraFill.style.background = stops.length === 1
+      ? stops[0]
+      : 'linear-gradient(to right, ' + stops.join(', ') + ')';
+    chakraFill.style.width = (progress * 100) + '%';
+  }
+
+  function updateWordCount() {
+    const words = writingArea.value.trim() ? writingArea.value.trim().split(/\s+/).length : 0;
+    wordCountEl.textContent = words + 'w';
+  }
+
+  // ── CARET AT END ──
+  function keepCaretAtEnd() {
+    const len = writingArea.value.length;
+    writingArea.selectionStart = len;
+    writingArea.selectionEnd = len;
+    writingArea.scrollTop = writingArea.scrollHeight;
+  }
+
+  // ── KEYDOWN ──
+  writingArea.addEventListener('keydown', function(e) {
+    if (state === 'complete') { e.preventDefault(); return; }
+
+    const atEnd = writingArea.selectionStart === writingArea.value.length &&
+                  writingArea.selectionEnd === writingArea.value.length;
+
+    if (state === 'ready') {
+      if (!isRejected(e)) {
+        beginSession();
+      }
+      return;
+    }
+
+    if (state === 'paused') {
+      e.preventDefault();
+      return;
+    }
+
+    if (!atEnd) {
+      e.preventDefault();
+      keepCaretAtEnd();
+      return;
+    }
+
+    if (isRejected(e)) {
+      if (!['Shift', 'Meta', 'Alt', 'Control'].includes(e.key)) {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (state === 'writing') {
+      lastInputAt = Date.now();
+      idleBarFill.style.width = '0%';
+      idleBarFill.classList.remove('warning');
+    }
+  });
+
+  writingArea.addEventListener('input', function() {
+    if (state === 'writing') {
+      lastInputAt = Date.now();
+      updateWordCount();
+    }
+  });
+
+  writingArea.addEventListener('paste', function(e) { e.preventDefault(); });
+  writingArea.addEventListener('click', keepCaretAtEnd);
+  writingArea.addEventListener('focus', keepCaretAtEnd);
+
+  function isRejected(e) {
+    return !!e.ctrlKey || !!e.metaKey || REJECTED_KEYS.has(e.key) || e.key.length !== 1;
+  }
+
+  // ── NEXT / DONE BUTTON ──
+  nextBtn.addEventListener('click', function() {
+    if (state !== 'paused') return;
+    finishCurrentQuestion();
+  });
+
+  // ── PAUSE ACTIONS ──
+  pauseContinue.addEventListener('click', function() {
+    resumeFromPause();
+  });
+
+  pauseFinish.addEventListener('click', function() {
+    finishCurrentQuestion();
+  });
+
+  // ── FINISH CURRENT QUESTION ──
+  function finishCurrentQuestion() {
+    const text = writingArea.value.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const durationSeconds = Math.round(activeTime);
+
+    answers.push({
+      question: QUESTIONS[currentQuestion].text,
+      label: QUESTIONS[currentQuestion].label,
+      text: text,
+      words: words,
+      duration: durationSeconds
+    });
+
+    if (currentQuestion < QUESTIONS.length - 1) {
+      // Fade out, load next
+      questionArea.classList.add('fading');
+      setTimeout(function() {
+        loadQuestion(currentQuestion + 1);
+      }, 400);
+    } else {
+      // All done
+      showComplete();
+    }
+  }
+
+  // ── COMPLETE SCREEN ──
+  function showComplete() {
+    clearInterval(tickInterval);
+    state = 'complete';
+    writingScreen.style.display = 'none';
+    pauseOverlay.classList.remove('visible');
+    completeScreen.classList.add('visible');
+    document.body.classList.add('scrollable');
+
+    // Build review
+    covenantReview.innerHTML = '';
+    answers.forEach(function(a, i) {
+      const mins = Math.floor(a.duration / 60);
+      const secs = a.duration % 60;
+      const timeStr = mins + 'm ' + secs + 's';
+
+      const section = document.createElement('div');
+      section.className = 'covenant-section';
+      section.innerHTML =
+        '<div class="q-label">' + a.label + '</div>' +
+        '<div class="q-text">' + a.question + '</div>' +
+        '<div class="a-text">' + escapeHtml(a.text) + '</div>' +
+        '<div class="a-meta">' + a.words + ' words · ' + timeStr + '</div>';
+      covenantReview.appendChild(section);
+    });
+
+    // Total stats
+    const totalWords = answers.reduce(function(s, a) { return s + a.words; }, 0);
+    const totalSeconds = answers.reduce(function(s, a) { return s + a.duration; }, 0);
+    const totalMins = Math.floor(totalSeconds / 60);
+
+    const totalSection = document.createElement('div');
+    totalSection.className = 'covenant-section';
+    totalSection.innerHTML =
+      '<div class="q-label">Total</div>' +
+      '<div class="a-meta">' + totalWords + ' words · ' + totalMins + ' minutes · 5 questions</div>';
+    covenantReview.appendChild(totalSection);
+  }
+
+  // ── EXPORT ──
+  copyBtn.addEventListener('click', function() {
+    const text = buildFullText();
+    navigator.clipboard.writeText(text).then(function() {
+      copyBtn.textContent = 'copied';
+      setTimeout(function() { copyBtn.textContent = 'copy to clipboard'; }, 2000);
+    });
+  });
+
+  downloadBtn.addEventListener('click', function() {
+    const text = buildFullText();
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'covenant-v2-' + new Date().toISOString().slice(0, 10) + '.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  resetBtn.addEventListener('click', function() {
+    completeScreen.classList.remove('visible');
+    document.body.classList.remove('scrollable');
+    introScreen.style.display = 'flex';
+    answers = [];
+    currentQuestion = 0;
+    state = 'intro';
+  });
+
+  function buildFullText() {
+    const lines = ['ANKY COVENANT v2', '', '---', ''];
+    answers.forEach(function(a) {
+      const mins = Math.floor(a.duration / 60);
+      const secs = a.duration % 60;
+      lines.push(a.label);
+      lines.push(a.question);
+      lines.push('');
+      lines.push(a.text);
+      lines.push('');
+      lines.push(a.words + ' words · ' + mins + 'm ' + secs + 's');
+      lines.push('');
+      lines.push('---');
+      lines.push('');
+    });
+    const totalWords = answers.reduce(function(s, a) { return s + a.words; }, 0);
+    lines.push('Total: ' + totalWords + ' words · 5 questions');
+    lines.push('');
+    lines.push('Generated: ' + new Date().toISOString());
+    return lines.join('\n');
+  }
+
+  function escapeHtml(s) {
+    var div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>

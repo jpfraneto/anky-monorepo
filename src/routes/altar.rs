@@ -232,9 +232,9 @@ pub async fn create_checkout(
             ("mode", "payment"),
             (
                 "success_url",
-                "https://anky.app/altar?burn=success&session_id={CHECKOUT_SESSION_ID}",
+                "https://poiesis.anky.app/altar?burn=success&session_id={CHECKOUT_SESSION_ID}",
             ),
-            ("cancel_url", "https://anky.app/altar"),
+            ("cancel_url", "https://poiesis.anky.app/altar"),
             ("line_items[0][price_data][currency]", "usd"),
             (
                 "line_items[0][price_data][product_data][name]",

@@ -1,0 +1,24 @@
+{
+  "start_date": "2026-06-05",
+  "daily_log": [],
+  "weekly_checkpoints": [
+    {
+      "week": 1,
+      "date": "2026-06-12",
+      "fy_page_relevant_pct": null,
+      "notes": ""
+    },
+    {
+      "week": 2,
+      "date": "2026-06-19",
+      "fy_page_relevant_pct": null,
+      "notes": ""
+    },
+    {
+      "week": 3,
+      "date": "2026-06-26",
+      "fy_page_relevant_pct": null,
+      "notes": ""
+    }
+  ]
+}

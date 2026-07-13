@@ -139,7 +139,7 @@ pub fn image_public_url(filename: &str) -> String {
 }
 
 pub fn image_absolute_url(filename: &str) -> String {
-    format!("https://anky.app/data/images/{}", filename)
+    format!("https://poiesis.anky.app/data/images/{}", filename)
 }
 
 pub fn video_public_url(filename: &str) -> String {

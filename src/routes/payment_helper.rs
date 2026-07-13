@@ -63,13 +63,8 @@ pub async fn validate_payment(
                         "x402 facilitator not configured".into(),
                     ));
                 }
-                match x402::verify_x402_payment(
-                    facilitator,
-                    sig,
-                    "https://anky.app/api/v1/generate",
-                )
-                .await
-                {
+                let resource_url = state.config.public_url("/api/v1/generate");
+                match x402::verify_x402_payment(facilitator, sig, &resource_url).await {
                     Ok(hash) => {
                         tx_hash = Some(hash);
                         payment_method = "x402".into();

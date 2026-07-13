@@ -14,7 +14,7 @@ Anky is a writing-practice system built on the premise that 8 minutes of uninter
 
 The backend never sees plaintext writing from authenticated users. The iOS app encrypts on-device with the enclave's X25519 public key, computes the session hash locally, and sends the sealed envelope to `POST /api/sealed-write`. The backend stores it blind, logs the hash on Solana via spl-memo, and relays the sealed envelope to the enclave for processing. The enclave decrypts, calls OpenRouter for reflection + image prompt, and returns only derived outputs. The backend generates the image from the enclave's prompt. Plaintext never leaves {iOS device, EC2 host}.
 
-**Sojourn 9** is the current 96-day cycle (started 2026-03-03, ends 2026-06-07). 3,456 participants max. Each participant's first writing session mints a Mirror cNFT (their seat). Every subsequent anky mints an Anky cNFT (the artifact).
+**Sojourn 9** is the current 96-day cycle (started 2026-03-03, ends 2026-06-07). 888 participants max. Each participant's first writing session mints a Mirror cNFT (their seat). Every subsequent anky mints an Anky cNFT (the artifact).
 
 ## The Ankyverse Calendar
 
@@ -40,7 +40,7 @@ The kingdom of the day determines the cNFT metadata for ankys written that day.
 ### Mirrors (Sojourn membership)
 - **Tree**: `ArmTPWNskwUsiZErvN1HKbqrupeiavkxVgS1ciLRQK6B` (depth 12, 4,096 capacity)
 - **Collection**: `CXYtYYgnXx5Lbn5MmePHSePynjJwGyTSWnzhDBbbn4Dt`
-- **Purpose**: 3,456 membership cNFTs. One per user. Minted via `POST /mirror/mint` or `POST /api/mirror/solana-mint`.
+- **Purpose**: 888 membership cNFTs. One per user. Minted via `POST /mirror/mint` or `POST /api/mirror/solana-mint`.
 - **Gate**: Only users with a Mirror cNFT can persist ankys and receive Anky cNFTs.
 
 ### Session Logging (spl-memo, no custom program)
@@ -92,7 +92,7 @@ The backend is a **blind relay** for authenticated users:
 
 ### Authenticated via QR (phone scanned, has wallet, no Mirror cNFT)
 - Phone is the authority. Browser is a writing surface.
-- Can see the 3,456 slot counter. Can claim a mirror via the Farcaster miniapp or iOS.
+- Can see the 888 slot counter. Can claim a mirror via the Farcaster miniapp or iOS.
 - Writing can be sealed via phone, but ankys are not minted until they have a Mirror.
 
 ### Sojourn participant (has Mirror cNFT)
@@ -162,7 +162,7 @@ The iOS app uses `/swift/v2/*` endpoints with Bearer token auth:
 - The writing session is sacred. Never modify anything that touches the write path without explicit instruction.
 - Privacy is structural. The backend never sees plaintext from authenticated users. The enclave is the only decryption point.
 - Identity = Solana wallet. Always. The phone holds the wallet. The web is a writing surface.
-- The sojourn has 3,456 seats. The Mirror cNFT is the gate. The Anky cNFTs are the artifacts.
+- The sojourn has 888 seats. The Mirror cNFT is the gate. The Anky cNFTs are the artifacts.
 
 ## Engineering Stance
 

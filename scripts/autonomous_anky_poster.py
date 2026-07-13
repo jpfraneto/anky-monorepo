@@ -289,7 +289,7 @@ def render_carousel_slide(
 
     counter = f"{slide_index}/{slide_total}"
     draw.text((CANVAS_WIDTH - 140, 96), counter, font=FONT_INDEX, fill=(229, 235, 249))
-    draw.text((120, 96), "ankydotapp", font=FONT_INDEX, fill=(184, 201, 255))
+    draw.text((120, 96), "ankytheapp", font=FONT_INDEX, fill=(184, 201, 255))
 
     y = 620
     eyebrow = str(slide.get("eyebrow", "")).upper()

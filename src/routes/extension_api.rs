@@ -95,9 +95,8 @@ pub async fn transform(
             if facilitator.is_empty() {
                 return Err(AppError::Internal("x402 facilitator not configured".into()));
             }
-            match x402::verify_x402_payment(facilitator, sig, "https://anky.app/api/v1/transform")
-                .await
-            {
+            let resource_url = state.config.public_url("/api/v1/transform");
+            match x402::verify_x402_payment(facilitator, sig, &resource_url).await {
                 Ok(_) => {
                     payment_method = "x402".to_string();
                 }

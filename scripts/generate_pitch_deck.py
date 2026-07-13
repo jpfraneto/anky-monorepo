@@ -494,7 +494,7 @@ class PitchDeck(FPDF):
 
         y = 58
         points = [
-            "Fair launch on pump.fun. No presale, no team allocation.",
+            "Canonical community token on Base via Bankr. No migration. No make-whole.",
             "Anky the AI IS the character -- wild, weird, unpredictable. "
             "Rumi with a Twitter account.",
             "Token trades fund compute. Speculation subsidizes silence.",
@@ -511,11 +511,11 @@ class PitchDeck(FPDF):
         self.set_text_color(*GOLD)
         self.set_font("Helvetica", "B", 9)
         self.set_xy(MX + 12, 148)
-        self.cell(tw - 14, 5, "$ANKY  |  pump.fun  |  Solana")
+        self.cell(tw - 14, 5, "$ANKY  |  Bankr  |  Base")
         self.set_text_color(*DIM)
         self.set_font("Helvetica", "", 7)
         self.set_xy(MX + 12, 155)
-        self.cell(tw - 14, 4, "CA: 6GsRbp2Bz9QZsoAEmUSGgTpTW7s59m7R3EGtm1FPpump")
+        self.cell(tw - 14, 4, "CA: 0x323e74c31915db296B82b032f9665924f31EFba3")
 
         self._footer("anky.app  |  Confidential", sn, total)
 

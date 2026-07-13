@@ -4442,6 +4442,439 @@ pub fn list_mirrors(
     Ok(rows.filter_map(|r| r.ok()).collect())
 }
 
+pub fn get_mirror_text_by_fid_hash(
+    conn: &Connection,
+    fid: u64,
+    corpus_hash: &str,
+    mirror_prompt_version: i64,
+    mirror_schema_version: i64,
+) -> Result<
+    Option<(
+        String,
+        i64,
+        String,
+        String,
+        Option<String>,
+        i64,
+        String,
+        i64,
+        String,
+        String,
+        String,
+        Option<String>,
+        String,
+    )>,
+> {
+    let mut stmt = conn.prepare(
+        "SELECT id, fid, username, display_name, avatar_url, follower_count, bio, cast_count, corpus_hash, reflection_json, genesis_resonance_json, image_path, share_text
+         FROM mirror_text_reflections
+         WHERE COALESCE(target_fid, fid) = ?1 AND corpus_hash = ?2 AND mirror_prompt_version = ?3 AND mirror_schema_version = ?4
+         LIMIT 1",
+    )?;
+    let mut rows = stmt.query_map(
+        crate::params![
+            fid as i64,
+            corpus_hash,
+            mirror_prompt_version,
+            mirror_schema_version
+        ],
+        |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, i64>(5)?,
+                row.get::<_, String>(6)?,
+                row.get::<_, i64>(7)?,
+                row.get::<_, String>(8)?,
+                row.get::<_, String>(9)?,
+                row.get::<_, String>(10)?,
+                row.get::<_, Option<String>>(11)?,
+                row.get::<_, String>(12)?,
+            ))
+        },
+    )?;
+    Ok(rows.next().and_then(|r| r.ok()))
+}
+
+pub fn get_mirror_text_by_id_or_fid_hash(
+    conn: &Connection,
+    reflection_id: Option<&str>,
+    fid: Option<u64>,
+    corpus_hash: Option<&str>,
+    mirror_prompt_version: i64,
+    mirror_schema_version: i64,
+) -> Result<
+    Option<(
+        String,
+        i64,
+        String,
+        String,
+        Option<String>,
+        i64,
+        String,
+        i64,
+        String,
+        String,
+        String,
+        Option<String>,
+        String,
+    )>,
+> {
+    if let Some(id) = reflection_id {
+        let mut stmt = conn.prepare(
+            "SELECT id, fid, username, display_name, avatar_url, follower_count, bio, cast_count, corpus_hash, reflection_json, genesis_resonance_json, image_path, share_text
+             FROM mirror_text_reflections WHERE id = ?1 LIMIT 1",
+        )?;
+        let mut rows = stmt.query_map(crate::params![id], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, i64>(5)?,
+                row.get::<_, String>(6)?,
+                row.get::<_, i64>(7)?,
+                row.get::<_, String>(8)?,
+                row.get::<_, String>(9)?,
+                row.get::<_, String>(10)?,
+                row.get::<_, Option<String>>(11)?,
+                row.get::<_, String>(12)?,
+            ))
+        })?;
+        return Ok(rows.next().and_then(|r| r.ok()));
+    }
+    if let (Some(fid), Some(hash)) = (fid, corpus_hash) {
+        return get_mirror_text_by_fid_hash(
+            conn,
+            fid,
+            hash,
+            mirror_prompt_version,
+            mirror_schema_version,
+        );
+    }
+    Ok(None)
+}
+
+pub fn insert_mirror_text_reflection(
+    conn: &Connection,
+    id: &str,
+    fid: u64,
+    username: &str,
+    display_name: &str,
+    avatar_url: Option<&str>,
+    follower_count: u64,
+    bio: &str,
+    cast_count: usize,
+    corpus_hash: &str,
+    mirror_prompt_version: i64,
+    mirror_schema_version: i64,
+    reflection_json: &str,
+    genesis_resonance_json: &str,
+    share_text: &str,
+) -> Result<()> {
+    conn.execute(
+        "INSERT INTO mirror_text_reflections (id, fid, target_fid, username, display_name, avatar_url, follower_count, bio, cast_count, corpus_hash, mirror_prompt_version, mirror_schema_version, reflection_json, genesis_resonance_json, share_text)
+         VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+         ON CONFLICT (target_fid, corpus_hash, mirror_prompt_version, mirror_schema_version) DO UPDATE SET
+            fid = EXCLUDED.fid,
+            username = EXCLUDED.username,
+            display_name = EXCLUDED.display_name,
+            avatar_url = EXCLUDED.avatar_url,
+            follower_count = EXCLUDED.follower_count,
+            bio = EXCLUDED.bio,
+            cast_count = EXCLUDED.cast_count,
+            reflection_json = EXCLUDED.reflection_json,
+            genesis_resonance_json = EXCLUDED.genesis_resonance_json,
+            share_text = EXCLUDED.share_text,
+            updated_at = NOW()",
+        crate::params![
+            id,
+            fid as i64,
+            username,
+            display_name,
+            avatar_url,
+            follower_count as i64,
+            bio,
+            cast_count as i64,
+            corpus_hash,
+            mirror_prompt_version,
+            mirror_schema_version,
+            reflection_json,
+            genesis_resonance_json,
+            share_text,
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn set_mirror_text_image_path(conn: &Connection, id: &str, image_path: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE mirror_text_reflections SET image_path = ?1, updated_at = NOW() WHERE id = ?2",
+        crate::params![image_path, id],
+    )?;
+    Ok(())
+}
+
+pub fn insert_mirror_gift(
+    conn: &Connection,
+    id: &str,
+    giver_fid: u64,
+    recipient_fid: u64,
+    reflection_id: Option<&str>,
+    corpus_hash: Option<&str>,
+    claim_url: &str,
+) -> Result<()> {
+    conn.execute(
+        "INSERT INTO mirror_gifts (id, giver_fid, recipient_fid, viewer_fid, target_fid, reflection_id, corpus_hash, claim_url)
+         VALUES (?1, ?2, ?3, ?2, ?3, ?4, ?5, ?6)",
+        crate::params![
+            id,
+            giver_fid as i64,
+            recipient_fid as i64,
+            reflection_id,
+            corpus_hash,
+            claim_url,
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn claim_mirror_gift(
+    conn: &Connection,
+    gift_id: &str,
+    recipient_fid: u64,
+    artifact_id: &str,
+) -> Result<bool> {
+    let changed = conn.execute(
+        "UPDATE mirror_gifts
+         SET status = 'claimed', claimed_artifact_id = ?1, artifact_id = ?1, claimed_at = NOW()
+         WHERE id = ?2 AND COALESCE(target_fid, recipient_fid) = ?3 AND status = 'created'",
+        crate::params![artifact_id, gift_id, recipient_fid as i64],
+    )?;
+    Ok(changed > 0)
+}
+
+pub type MirrorArtifactRow = (
+    String,         // id
+    i64,            // fid
+    String,         // reflection_id
+    String,         // corpus_hash
+    Option<String>, // pfp_url
+    Option<String>, // pfp_hash
+    Option<String>, // mint_tx_hash
+    Option<String>, // token_id
+    String,         // artifact_schema_json
+    String,         // image_prompt
+    Option<String>, // image_path
+    Option<String>, // image_model
+    i64,            // pfp_cues_prompt_version
+    i64,            // pfp_cues_schema_version
+    i64,            // reference_set_version
+    i64,            // couch_seed_version
+    i64,            // anky_reference_version
+    i64,            // artifact_schema_version
+    i64,            // artifact_prompt_version
+);
+
+#[allow(clippy::too_many_arguments)]
+pub fn get_mirror_artifact_by_reflection(
+    conn: &Connection,
+    reflection_id: &str,
+    pfp_hash: Option<&str>,
+    pfp_cues_prompt_version: i64,
+    pfp_cues_schema_version: i64,
+    reference_set_version: i64,
+    image_model: &str,
+    artifact_schema_version: i64,
+    artifact_prompt_version: i64,
+) -> Result<Option<MirrorArtifactRow>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, fid, reflection_id, corpus_hash, pfp_url, pfp_hash, mint_tx_hash, token_id,
+                artifact_schema_json, image_prompt, image_path, image_model,
+                pfp_cues_prompt_version, pfp_cues_schema_version, reference_set_version,
+                couch_seed_version, anky_reference_version, artifact_schema_version, artifact_prompt_version
+         FROM mirror_artifacts
+         WHERE reflection_id = ?1
+           AND ((?2 IS NULL AND pfp_hash IS NULL) OR pfp_hash = ?2)
+           AND pfp_cues_prompt_version = ?3
+           AND pfp_cues_schema_version = ?4
+           AND reference_set_version = ?5
+           AND image_model = ?6
+           AND artifact_schema_version = ?7
+           AND artifact_prompt_version = ?8
+         LIMIT 1",
+    )?;
+    let mut rows = stmt.query_map(
+        crate::params![
+            reflection_id,
+            pfp_hash,
+            pfp_cues_prompt_version,
+            pfp_cues_schema_version,
+            reference_set_version,
+            image_model,
+            artifact_schema_version,
+            artifact_prompt_version
+        ],
+        |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, Option<String>>(5)?,
+                row.get::<_, Option<String>>(6)?,
+                row.get::<_, Option<String>>(7)?,
+                row.get::<_, String>(8)?,
+                row.get::<_, String>(9)?,
+                row.get::<_, Option<String>>(10)?,
+                row.get::<_, Option<String>>(11)?,
+                row.get::<_, i64>(12)?,
+                row.get::<_, i64>(13)?,
+                row.get::<_, i64>(14)?,
+                row.get::<_, i64>(15)?,
+                row.get::<_, i64>(16)?,
+                row.get::<_, i64>(17)?,
+                row.get::<_, i64>(18)?,
+            ))
+        },
+    )?;
+    Ok(rows.next().and_then(|r| r.ok()))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn upsert_mirror_artifact(
+    conn: &Connection,
+    id: &str,
+    fid: u64,
+    reflection_id: &str,
+    corpus_hash: &str,
+    pfp_url: Option<&str>,
+    pfp_hash: Option<&str>,
+    mint_tx_hash: Option<&str>,
+    token_id: Option<&str>,
+    artifact_schema_json: &str,
+    image_prompt: &str,
+    image_path: Option<&str>,
+    image_model: Option<&str>,
+    pfp_cues_prompt_version: i64,
+    pfp_cues_schema_version: i64,
+    reference_set_version: i64,
+    couch_seed_version: i64,
+    anky_reference_version: i64,
+    artifact_schema_version: i64,
+    artifact_prompt_version: i64,
+) -> Result<()> {
+    conn.execute(
+        "INSERT INTO mirror_artifacts (
+            id, fid, reflection_id, corpus_hash, pfp_url, pfp_hash, mint_tx_hash, token_id,
+            artifact_schema_json, image_prompt, image_path, image_model,
+            pfp_cues_prompt_version, pfp_cues_schema_version, reference_set_version,
+            couch_seed_version, anky_reference_version, artifact_schema_version, artifact_prompt_version
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
+         ON CONFLICT (reflection_id, artifact_schema_version, artifact_prompt_version) DO UPDATE SET
+            pfp_url = EXCLUDED.pfp_url,
+            pfp_hash = EXCLUDED.pfp_hash,
+            mint_tx_hash = COALESCE(EXCLUDED.mint_tx_hash, mirror_artifacts.mint_tx_hash),
+            token_id = COALESCE(EXCLUDED.token_id, mirror_artifacts.token_id),
+            artifact_schema_json = EXCLUDED.artifact_schema_json,
+            image_prompt = EXCLUDED.image_prompt,
+            image_path = EXCLUDED.image_path,
+            image_model = COALESCE(EXCLUDED.image_model, mirror_artifacts.image_model),
+            pfp_cues_prompt_version = EXCLUDED.pfp_cues_prompt_version,
+            pfp_cues_schema_version = EXCLUDED.pfp_cues_schema_version,
+            reference_set_version = EXCLUDED.reference_set_version,
+            couch_seed_version = EXCLUDED.couch_seed_version,
+            anky_reference_version = EXCLUDED.anky_reference_version,
+            updated_at = NOW()",
+        crate::params![
+            id,
+            fid as i64,
+            reflection_id,
+            corpus_hash,
+            pfp_url,
+            pfp_hash,
+            mint_tx_hash,
+            token_id,
+            artifact_schema_json,
+            image_prompt,
+            image_path,
+            image_model,
+            pfp_cues_prompt_version,
+            pfp_cues_schema_version,
+            reference_set_version,
+            couch_seed_version,
+            anky_reference_version,
+            artifact_schema_version,
+            artifact_prompt_version,
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn set_mirror_artifact_image_path(
+    conn: &Connection,
+    id: &str,
+    image_path: &str,
+    image_model: &str,
+) -> Result<()> {
+    conn.execute(
+        "UPDATE mirror_artifacts SET image_path = ?1, image_model = ?2, updated_at = NOW() WHERE id = ?3",
+        crate::params![image_path, image_model, id],
+    )?;
+    Ok(())
+}
+
+pub fn get_mirror_pfp_cues(
+    conn: &Connection,
+    pfp_hash: &str,
+    prompt_version: i64,
+    schema_version: i64,
+) -> Result<Option<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT pfp_cues_json
+         FROM mirror_pfp_cues
+         WHERE pfp_hash = ?1 AND pfp_cues_prompt_version = ?2 AND pfp_cues_schema_version = ?3
+         LIMIT 1",
+    )?;
+    let mut rows = stmt.query_map(
+        crate::params![pfp_hash, prompt_version, schema_version],
+        |row| row.get::<_, String>(0),
+    )?;
+    Ok(rows.next().and_then(|r| r.ok()))
+}
+
+pub fn upsert_mirror_pfp_cues(
+    conn: &Connection,
+    pfp_hash: &str,
+    prompt_version: i64,
+    schema_version: i64,
+    pfp_cues_json: &str,
+    model: Option<&str>,
+) -> Result<()> {
+    conn.execute(
+        "INSERT INTO mirror_pfp_cues (
+            pfp_hash, pfp_cues_prompt_version, pfp_cues_schema_version, pfp_cues_json, model
+         ) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (pfp_hash, pfp_cues_prompt_version, pfp_cues_schema_version) DO UPDATE SET
+            pfp_cues_json = EXCLUDED.pfp_cues_json,
+            model = EXCLUDED.model,
+            updated_at = NOW()",
+        crate::params![
+            pfp_hash,
+            prompt_version,
+            schema_version,
+            pfp_cues_json,
+            model
+        ],
+    )?;
+    Ok(())
+}
+
 // --- Solana Mirror Minting (Sojourn 9) ---
 
 /// Check if a Farcaster FID has already minted a mirror cNFT.

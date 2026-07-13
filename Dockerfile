@@ -12,7 +12,7 @@ COPY prompts/ prompts/
 COPY agent-skills/ agent-skills/
 COPY flux/ flux/
 COPY migrations/ migrations/
-COPY PROMPT.md MANIFESTO.md SOUL.md skills.md ./
+COPY PROMPT.md MANIFESTO.md SOUL.md FAQ.md PRIVACY_POLICY.md TERMS_OF_SERVICE.md skills.md ./
 
 RUN cargo build --release
 

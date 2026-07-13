@@ -86,12 +86,12 @@ fn evm_address_from_public_key(public_key: &PublicKey) -> String {
 fn build_seed_auth_message(wallet_address: &str, challenge_id: &str, nonce: &str) -> String {
     if is_solana_address(wallet_address) {
         format!(
-            "anky.app sign in\n\naddress: {}\nchallenge: {}\nnonce: {}\n\nsign this only inside the anky app.",
+            "poiesis.anky.app sign in\n\naddress: {}\nchallenge: {}\nnonce: {}\n\nsign this only inside the anky app.",
             wallet_address, challenge_id, nonce
         )
     } else {
         format!(
-            "anky.app base identity sign in\n\naddress: {}\nchallenge id: {}\nnonce: {}\nchain id: 8453\n\nsign this only inside the anky app.",
+            "poiesis.anky.app base identity sign in\n\naddress: {}\nchallenge id: {}\nnonce: {}\nchain id: 8453\n\nsign this only inside the anky app.",
             wallet_address, challenge_id, nonce
         )
     }
@@ -701,7 +701,7 @@ pub async fn get_me(
             "SELECT COALESCE(image_webp, image_path) FROM ankys WHERE user_id = ?1 AND status = 'complete' AND image_path IS NOT NULL ORDER BY created_at DESC LIMIT 1"
         ).ok()?;
         let path: Option<String> = stmt.query_row(crate::params![user_id], |row| row.get(0)).ok()?;
-        path.map(|p| if p.starts_with("http") { p } else { format!("https://anky.app/data/images/{}", p) })
+        path.map(|p| if p.starts_with("http") { p } else { format!("https://poiesis.anky.app/data/images/{}", p) })
     });
 
     Ok(Json(MeResponse {
@@ -767,7 +767,7 @@ pub async fn list_writings(
                     if p.starts_with("http") {
                         p
                     } else {
-                        format!("https://anky.app/data/images/{}", p)
+                        format!("https://poiesis.anky.app/data/images/{}", p)
                     }
                 }),
                 anky_reflection: w.anky_reflection,
@@ -2178,7 +2178,7 @@ mod tests {
 
     #[test]
     fn parses_privy_siws_wallet_address() {
-        let message = "anky.app wants you to sign in with your Solana account:\n9HuaaPExampleWallet111111111111111111111111\n\nYou are proving you own 9HuaaPExampleWallet111111111111111111111111.\n\nURI: https://anky.app\nVersion: 1\nChain ID: mainnet\nNonce: nonce\nIssued At: 2026-05-05T17:48:13.819Z";
+        let message = "poiesis.anky.app wants you to sign in with your Solana account:\n9HuaaPExampleWallet111111111111111111111111\n\nYou are proving you own 9HuaaPExampleWallet111111111111111111111111.\n\nURI: https://poiesis.anky.app\nVersion: 1\nChain ID: mainnet\nNonce: nonce\nIssued At: 2026-05-05T17:48:13.819Z";
 
         let wallet_address = parse_privy_siws_wallet_address(message);
 
@@ -2190,7 +2190,7 @@ mod tests {
 
     #[test]
     fn parses_privy_siws_issued_at() {
-        let message = "anky.app wants you to sign in with your Solana account:\n9HuaaPExampleWallet111111111111111111111111\n\nURI: https://anky.app\nVersion: 1\nChain ID: mainnet\nNonce: nonce\nIssued At: 2026-05-05T17:48:13.819Z";
+        let message = "poiesis.anky.app wants you to sign in with your Solana account:\n9HuaaPExampleWallet111111111111111111111111\n\nURI: https://poiesis.anky.app\nVersion: 1\nChain ID: mainnet\nNonce: nonce\nIssued At: 2026-05-05T17:48:13.819Z";
 
         let issued_at = parse_privy_siws_issued_at(message);
 
@@ -3383,7 +3383,10 @@ pub async fn prepare_mint(
                 Ok(cid) => format!("ipfs://{}", cid),
                 Err(e) => {
                     tracing::warn!("Failed to pin image to IPFS: {}, using fallback", e);
-                    format!("https://anky.app/{}", img_path.trim_start_matches('/'))
+                    format!(
+                        "https://poiesis.anky.app/{}",
+                        img_path.trim_start_matches('/')
+                    )
                 }
             }
         };
@@ -3397,7 +3400,7 @@ pub async fn prepare_mint(
         "name": anky_detail.title.as_deref().unwrap_or("Anky"),
         "description": anky_detail.reflection.as_deref().unwrap_or("A writing born from 8 minutes of uninterrupted flow."),
         "image": image_ipfs_url,
-        "external_url": format!("https://anky.app/anky/{}", anky_id),
+        "external_url": format!("https://poiesis.anky.app/anky/{}", anky_id),
         "attributes": [
             { "trait_type": "Duration", "value": format!("{:.0}", duration_seconds) },
             { "trait_type": "Word Count", "value": word_count.to_string() },
@@ -3741,7 +3744,7 @@ pub async fn mint_raw_mirror(
                 if p.starts_with("http") {
                     p
                 } else {
-                    format!("https://anky.app/data/images/{}", p)
+                    format!("https://poiesis.anky.app/data/images/{}", p)
                 }
             });
             return Ok(Json(serde_json::json!({
@@ -3785,9 +3788,9 @@ pub async fn mint_raw_mirror(
         let db = crate::db::conn(&state.db)?;
         let minted = queries::count_minted_mirrors(&db)
             .map_err(|e| AppError::Internal(format!("DB: {}", e)))?;
-        if minted >= 3456 {
+        if minted >= 888 {
             return Err(AppError::BadRequest(
-                "all 3456 mirrors have been claimed".into(),
+                "all 888 mirrors have been claimed".into(),
             ));
         }
     }
@@ -3814,7 +3817,7 @@ pub async fn mint_raw_mirror(
             if p.starts_with("http") {
                 p
             } else {
-                format!("https://anky.app/data/images/{}", p)
+                format!("https://poiesis.anky.app/data/images/{}", p)
             }
         })
     };
@@ -3832,7 +3835,7 @@ pub async fn mint_raw_mirror(
         .map_err(|e| AppError::Internal(format!("DB: {}", e)))?;
     }
 
-    let metadata_uri = format!("https://anky.app/api/mirror/metadata/{}", mirror_id);
+    let metadata_uri = format!("https://poiesis.anky.app/api/mirror/metadata/{}", mirror_id);
     let name = "Anky Mirror — raw".to_string();
 
     // Call Cloudflare Worker to mint
@@ -3915,7 +3918,7 @@ pub async fn anky_metadata(
             if p.starts_with("http") {
                 p.to_string()
             } else {
-                format!("https://anky.app/{}", p.trim_start_matches('/'))
+                format!("https://poiesis.anky.app/{}", p.trim_start_matches('/'))
             }
         })
         .unwrap_or_default();
@@ -3951,7 +3954,7 @@ pub async fn anky_metadata(
         "name": anky.title.unwrap_or_else(|| "Anky".to_string()),
         "description": anky.reflection.unwrap_or_else(|| "A writing born from 8 minutes of uninterrupted flow.".to_string()),
         "image": image_url,
-        "external_url": format!("https://anky.app/anky/{}", id),
+        "external_url": format!("https://poiesis.anky.app/anky/{}", id),
         "attributes": attributes,
     })))
 }
